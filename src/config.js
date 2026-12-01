@@ -1,0 +1,17 @@
+export const CONFIG = {
+  WIDTH: 400,
+  HEIGHT: 720,
+
+  BALL_RADIUS: 8,
+
+  FIXED_DT: 1 / 120,
+
+  FRICTION: 180,
+  RESTITUTION: 0.8,
+  STOP_SPEED: 5,
+
+  SHOT_POWER: 5,
+  MAX_DRAG: 120,
+
+  HOLE_CAPTURE_SPEED: 120,
+};
