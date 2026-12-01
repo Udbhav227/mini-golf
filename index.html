@@ -7,15 +7,27 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div class="game-container">
+    <main id="level-select" class="level-select" aria-labelledby="title">
+      <h1 id="title">Mini Golf</h1>
+      <div class="level-list" aria-label="Select a level">
+        <button type="button" data-level="1">Level 1</button>
+        <button type="button" data-level="2">Level 2</button>
+        <button type="button" disabled>
+          Level 3 <small>Coming soon</small>
+        </button>
+      </div>
+    </main>
+    <main id="game-screen" class="game-container" hidden>
       <div class="hud">
+        <button id="back" type="button">Levels</button>
         <span id="level">Level 01</span>
         <span id="strokes">Strokes: 0</span>
         <button id="restart">Restart</button>
       </div>
 
       <canvas id="gameCanvas"></canvas>
-    </div>
+      <!-- <p class="controls">Drag back from the ball, then release to shoot.</p> -->
+    </main>
 
     <script type="module" src="./src/main.js"></script>
   </body>

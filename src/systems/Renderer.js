@@ -16,8 +16,13 @@ export class Renderer {
   render(game) {
     this.clear();
 
-    this.drawCourse(game.level.bounds);
+    if (game.level.outline) {
+      this.drawOutline(game.level);
+    } else {
+      this.drawCourse(game.level.bounds);
+    }
     this.drawHole(game.level.hole);
+    if (game.level.flag) this.drawFlag(game.level.hole);
 
     for (const obstacle of game.level.obstacles) {
       this.drawObstacle(obstacle);
@@ -54,6 +59,50 @@ export class Renderer {
       bounds.width + 8,
       bounds.height + 8,
     );
+  }
+
+  tracePolygon(points) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (const point of points.slice(1)) {
+      ctx.lineTo(point.x, point.y);
+    }
+    ctx.closePath();
+  }
+
+  drawOutline(level) {
+    const ctx = this.ctx;
+    ctx.save();
+    this.tracePolygon(level.outline);
+    ctx.fillStyle = "#57956a";
+    ctx.fill();
+    this.tracePolygon(level.wood);
+    ctx.fillStyle = "#ac713e";
+    ctx.fill();
+    ctx.strokeStyle = "#754924";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    this.tracePolygon(level.outline);
+    ctx.strokeStyle = "#304b37";
+    ctx.lineWidth = 6;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawFlag({ x, y }) {
+    const ctx = this.ctx;
+    const top = y - 68;
+    ctx.fillStyle = "#ffcc77";
+    this.tracePolygon([{ x, y: top }, { x: x + 26, y: top + 10 }, { x, y: top + 20 }]);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, y - 10);
+    ctx.lineTo(x, top);
+    ctx.strokeStyle = "#fff4d6";
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 
   drawBall(ball) {

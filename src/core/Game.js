@@ -31,6 +31,11 @@ export class Game {
     this.loop.start();
   }
 
+  stop() {
+    this.input.cancel();
+    this.loop.stop();
+  }
+
   update(dt) {
     if (this.completed) return;
     Physics.update(this.ball, this.level, dt);

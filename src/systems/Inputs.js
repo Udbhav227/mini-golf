@@ -29,13 +29,18 @@ export class Input {
   onDown(event) {
     if (this.dragging || event.button !== 0 || !this.game.canShoot()) return;
 
-    this.pointer = this.getPointer(event);
+    const pointer = this.getPointer(event);
 
     const ball = this.game.ball;
 
-    const distance = this.pointer.distance(ball.position);
+    const distance = pointer.distance(ball.position);
 
-    if (distance <= ball.radius + 14) {
+    if (distance <= ball.radius + 14 || (
+      event.pointerType === "touch" &&
+      distance <= (24 * CONFIG.WIDTH) / this.canvas.getBoundingClientRect().width
+    )) {
+      this.dragStart = pointer;
+      this.pointer = pointer;
       this.dragging = true;
       this.pointerId = event.pointerId;
 
@@ -79,7 +84,7 @@ export class Input {
   }
 
   getShotVector() {
-    const drag = this.game.ball.position.sub(this.pointer);
+    const drag = this.dragStart.sub(this.pointer);
 
     const distance = Math.min(drag.length(), CONFIG.MAX_DRAG);
 

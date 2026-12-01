@@ -10,7 +10,11 @@ export class Physics {
 
     // 2. Resolve collisions.
     for (let i = 0; i < 3; i++) {
-      Collision.resolveWalls(ball, level.bounds);
+      if (level.outline) {
+        Collision.resolveOutline(ball, level.outline);
+      } else {
+        Collision.resolveWalls(ball, level.bounds);
+      }
 
       for (const obstacle of level.obstacles) {
         if (obstacle.type === "rectangle") {

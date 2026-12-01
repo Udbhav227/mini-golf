@@ -52,6 +52,26 @@ export class Collision {
     }
   }
 
+  static resolveOutline(ball, outline) {
+    for (let i = 0; i < outline.length; i++) {
+      const start = outline[i];
+      const edge = outline[(i + 1) % outline.length].sub(start);
+      const along = this.clamp(ball.position.sub(start).dot(edge) / edge.dot(edge), 0, 1);
+      const closest = start.add(edge.scale(along));
+      const offset = ball.position.sub(closest);
+      const distance = offset.length();
+      if (distance >= ball.radius) continue;
+
+      // Use the radial normal at corners and the inward edge normal at contact.
+      const inward = new Vector2(-edge.y, edge.x).normalize();
+      const normal = distance > 0 && (along === 0 || along === 1)
+        ? offset.scale(1 / distance)
+        : inward;
+      ball.position = closest.add(normal.scale(ball.radius));
+      this.reflect(ball, normal);
+    }
+  }
+
   static resolveRectangle(ball, rect) {
     const center = new Vector2(rect.x, rect.y);
 

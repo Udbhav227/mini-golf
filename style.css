@@ -16,7 +16,51 @@ body {
 }
 
 .game-container {
-    width: min(400px, 92vw, calc((100dvh - 80px) / 1.8));
+    width: min(400px, 92vw, max(160px, calc((100dvh - 114px) / 1.8)));
+    margin-block: 12px;
+}
+
+.level-select {
+    width: min(400px, 92vw);
+    padding: clamp(20px, 7vw, 36px);
+    border: 1px solid #3c5344;
+    border-radius: 20px;
+    background: #202820;
+}
+
+.level-select h1 {
+    margin-bottom: 24px;
+    font-size: clamp(32px, 8vw, 48px);
+}
+
+.level-list {
+    display: grid;
+    gap: 10px;
+}
+
+.level-list button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding-inline: 16px;
+    background: #c1edb7;
+    color: #17251a;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.level-list button:disabled {
+    background: #354438;
+    color: #d0d9ce;
+    cursor: default;
+}
+
+.controls {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 13px;
+    color: #d0d9ce;
 }
 
 canvas {
@@ -32,13 +76,20 @@ canvas {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
     margin-bottom: 12px;
     font-size: 14px;
 }
 
 button {
-    padding: 8px 12px;
+    min-height: 44px;
+    padding: 8px 10px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 2px solid #ffcc77;
+    outline-offset: 3px;
 }
