@@ -43,8 +43,8 @@ export const STORAGE_KEY = "fairway.bestRound";
 
 export const AUDIO = {
   bgmSrc: "assets/audio/sfx/bgm.mp3",
-  bgmVolume: 0.3,
-  useSfxFiles: false, // set true after adding files to assets/audio/sfx/
+  bgmVolume: 0.175,
+  useSfxFiles: true,
   sfxDir: "assets/audio/sfx/",
   sfxVolume: 0.6,
   sfxFiles: {
