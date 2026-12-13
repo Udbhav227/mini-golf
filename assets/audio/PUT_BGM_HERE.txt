@@ -1,0 +1,1 @@
+Put your background music here as bgm.mp3 (loops automatically). Sound effects go in sfx/ (see js/config.js).

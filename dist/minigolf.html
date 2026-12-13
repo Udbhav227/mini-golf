@@ -1,0 +1,2957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fairway Mini Golf</title>
+    <meta
+      name="claude:search"
+      content="A top-down mini golf game with three hand-built holes, a start menu, butterflies and flowers on the course. Drag backwards and release to putt past water, sand, bumpers, a windmill and a sliding barrier. Cartoon golf course look, similar to classic arcade mini golf."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <style>
+      :root {
+        --bg: #e9f3e4;
+        --ink: #16311f;
+        --panel: #fff;
+        --line: #b9d3b0;
+        --btn: #1f7a3f;
+        --btnink: #fff;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e1f15;
+          --ink: #e8f4e4;
+          --panel: #183323;
+          --line: #2c5a3d;
+          --btn: #2fa75a;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e1f15;
+        --ink: #e8f4e4;
+        --panel: #183323;
+        --line: #2c5a3d;
+        --btn: #2fa75a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: radial-gradient(
+            1100px 600px at 50% -5%,
+            color-mix(in srgb, var(--btn) 22%, var(--bg)),
+            var(--bg)
+          )
+          fixed;
+        color: var(--ink);
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        min-height: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 12px;
+      }
+      #wrap {
+        width: 100%;
+        max-width: 960px;
+      }
+      #hud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+        font-weight: 600;
+      }
+      #hud b {
+        color: var(--btn);
+        font-size: 1.15em;
+        display: inline-block;
+      }
+      #hud b.bump {
+        animation: bump 0.3s;
+      }
+      @keyframes bump {
+        50% {
+          transform: scale(1.6);
+        }
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        background: var(--btn);
+        color: var(--btnink);
+        border: 0;
+        border-radius: 10px;
+        padding: 9px 16px;
+        cursor: pointer;
+        transition:
+          transform 0.12s,
+          filter 0.12s;
+      }
+      button:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.1);
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      button.alt {
+        background: transparent;
+        color: var(--ink);
+        border: 2px solid var(--line);
+      }
+      #stage {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 3px solid var(--line);
+        aspect-ratio: 8/5;
+        background: #2d5a3d;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 30, 18, 0.55);
+        backdrop-filter: blur(3px);
+        text-align: center;
+        padding: 16px;
+      }
+      #card {
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 18px;
+        padding: 22px 26px;
+        max-width: 440px;
+        width: 100%;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.8) translateY(14px);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      #card h1,
+      #card h2 {
+        margin: 0 0 6px;
+      }
+      #card p {
+        margin: 6px 0 14px;
+        line-height: 1.45;
+      }
+      .logo {
+        font-size: 2.4rem;
+        letter-spacing: 0.5px;
+      }
+      .tag {
+        opacity: 0.8;
+      }
+      .best {
+        color: var(--btn);
+        font-weight: 700;
+      }
+      .stack {
+        display: grid;
+        gap: 10px;
+      }
+      .stack button {
+        padding: 12px 16px;
+        font-size: 1.05rem;
+      }
+      .stack small {
+        display: block;
+        font-weight: 500;
+        opacity: 0.8;
+      }
+      .rules {
+        text-align: left;
+        line-height: 1.6;
+        padding-left: 20px;
+        margin: 8px 0 16px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0 16px;
+      }
+      td,
+      th {
+        padding: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      /* --- screens --- */
+      body[data-screen="menu"] #hud {
+        display: none;
+      }
+      #overlay[data-variant="menu"],
+      #overlay[data-variant="sub"] {
+        background: none;
+        backdrop-filter: none;
+      }
+      #overlay[data-variant="menu"] {
+        justify-content: flex-start;
+        padding-left: 6%;
+      }
+      #overlay[data-variant="menu"] #card {
+        background: none;
+        box-shadow: none;
+        color: #fff;
+        max-width: 340px;
+        padding: 0;
+        text-shadow: 0 2px 8px rgba(0, 40, 20, 0.55);
+      }
+      #overlay[data-variant="menu"] .logo {
+        font-size: clamp(2.2rem, 6vw, 3.6rem);
+        margin: 0 0 4px;
+        text-shadow:
+          0 4px 0 #1f7a3f,
+          0 8px 18px rgba(0, 0, 0, 0.35);
+        animation: float 3s ease-in-out infinite;
+      }
+      @keyframes float {
+        50% {
+          transform: translateY(-6px) rotate(-1.5deg);
+        }
+      }
+      #overlay[data-variant="menu"] .tag {
+        font-weight: 600;
+        opacity: 1;
+      }
+      #overlay[data-variant="menu"] .best {
+        color: #ffe066;
+      }
+      #overlay[data-variant="menu"] .stack button {
+        background: rgba(255, 255, 255, 0.94);
+        color: #1b5a30;
+        border-radius: 999px;
+        box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+        text-shadow: none;
+      }
+      .pad-focus {
+        outline: 3px solid #ffb300;
+        outline-offset: 3px;
+        transform: scale(1.04);
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translate(-50%, 30px);
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.3s;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <main id="wrap">
+      <header id="hud">
+        <span id="hud-hole"></span>
+        <span>Par <b id="hud-par">-</b></span>
+        <span>Strokes <b id="hud-strokes">0</b></span>
+        <span>Total <b id="hud-total">0</b></span>
+        <span class="tools">
+          <button class="alt" data-action="menu">Menu</button>
+          <button class="alt" data-action="restart">Restart (R)</button>
+          <button class="alt" id="hud-sound" data-action="sound">
+            Sound: on
+          </button>
+        </span>
+      </header>
+      <section id="stage">
+        <canvas id="game"></canvas>
+        <div id="overlay"><div id="card"></div></div>
+      </section>
+    </main>
+    <div id="toast" role="status"></div>
+    <script>
+      (() => {
+        // ===== config.js =====
+        // All tunable numbers live here: no magic numbers elsewhere.
+        const WORLD = { width: 800, height: 500 };
+        const RENDER_SCALE = 2;
+        const BALL = {
+          radius: 7,
+          maxSpeed: 760,
+          dragMax: 140,
+          stopSpeed: 10,
+          wallBounce: 0.8,
+          minPower: 0.05,
+        };
+        const PHYSICS = {
+          step: 1 / 240,
+          friction: 1.2,
+          sandFriction: 6,
+          bumperBounce: 1.2,
+          holeRadius: 12,
+          captureSpeed: 380,
+        };
+        const SINK_ANIM = { spinTime: 0.6, totalTime: 0.95, spinSpeed: 16 };
+        const SPLASH_ANIM = { sinkTime: 0.45, totalTime: 1.0 };
+        const INTRO = {
+          dropStart: 0.55,
+          dropTime: 0.5,
+          dropHeight: 90,
+          total: 1.7,
+        };
+        const BANNER_TIME = 2.4;
+        const AMBIENT = {
+          butterflies: 3,
+          butterflySpeed: [10, 18],
+          flapRate: 7,
+        };
+        const GAMEPAD = { deadzone: 0.3, chargeTime: 1.1, fineTurn: 0.9 };
+        const FAIRWAY_RECT = { x: 60, y: 60, w: 680, h: 380 };
+        const BORDER_WALLS = [
+          [40, 40, 720, 20],
+          [40, 440, 720, 20],
+          [40, 40, 20, 420],
+          [740, 40, 20, 420],
+        ];
+        const STORAGE_KEY = "fairway.bestRound";
+
+        // Audio: drop your files into assets/audio/. Missing files are ignored gracefully.
+        const AUDIO = {
+          bgmSrc: "assets/audio/bgm.mp3",
+          bgmVolume: 0.3,
+          useSfxFiles: false, // set true after adding files to assets/audio/sfx/
+          sfxDir: "assets/audio/sfx/",
+          sfxVolume: 0.6,
+          sfxFiles: {
+            shot: "putt.mp3",
+            wall: "wall.mp3",
+            bumper: "bumper.mp3",
+            sand: "sand.mp3",
+            splash: "splash.mp3",
+            cup: "cup.mp3",
+            land: "land.mp3",
+            whoosh: "whoosh.mp3",
+            click: "click.mp3",
+            win: "win.mp3",
+          },
+        };
+
+        // ===== core/math.js =====
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const distance = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+        const pointInRect = ([x, y, w, h], px, py) =>
+          px > x && px < x + w && py > y && py < y + h;
+
+        /** Turns [x,y,w,h] into four wall segments (static: h = thickness 0, no velocity). */
+        const rectSegments = ([x, y, w, h]) =>
+          [
+            [x, y, x + w, y],
+            [x + w, y, x + w, y + h],
+            [x + w, y + h, x, y + h],
+            [x, y + h, x, y],
+          ].map(([ax, ay, bx, by]) => ({
+            ax,
+            ay,
+            bx,
+            by,
+            h: 0,
+            w: 0,
+            cx: 0,
+            cy: 0,
+            vx: 0,
+            vy: 0,
+          }));
+
+        function closestPointOnSegment(seg, px, py) {
+          const dx = seg.bx - seg.ax,
+            dy = seg.by - seg.ay;
+          const u = clamp(
+            ((px - seg.ax) * dx + (py - seg.ay) * dy) / (dx * dx + dy * dy),
+            0,
+            1,
+          );
+          return { x: seg.ax + dx * u, y: seg.ay + dy * u };
+        }
+
+        /** Small seeded PRNG so scenery is identical every visit to a level. */
+        function createRng(seed) {
+          let s = (seed * 9301 + 49297) % 2147483647 || 1;
+          return () => (s = (s * 16807) % 2147483647) / 2147483647;
+        }
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+        const easeOutBack = (t) => {
+          const c = 1.70158;
+          return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+        };
+
+        // ===== core/EventBus.js =====
+        /** Observer pattern: systems talk through named events, never through each other. */
+        class EventBus {
+          #handlers = new Map();
+          on(event, fn) {
+            if (!this.#handlers.has(event)) this.#handlers.set(event, []);
+            this.#handlers.get(event).push(fn);
+          }
+          emit(event, payload) {
+            (this.#handlers.get(event) ?? []).forEach((fn) => fn(payload));
+          }
+        }
+
+        // ===== core/StateMachine.js =====
+        /** State pattern: each state owns its enter/update/exit behaviour. */
+        class StateMachine {
+          #states;
+          #current = null;
+          name = null;
+          constructor(states) {
+            this.#states = states;
+          }
+          go(name, data) {
+            this.#current?.exit?.();
+            this.name = name;
+            this.#current = this.#states[name];
+            this.#current.enter?.(data);
+          }
+          update(dt) {
+            this.#current?.update?.(dt);
+          }
+          is(...names) {
+            return names.includes(this.name);
+          }
+        }
+
+        // ===== core/Loop.js =====
+        /** Owns requestAnimationFrame; separates update(dt) from render(). */
+        class Loop {
+          #previous = 0;
+          constructor(update, render) {
+            this.update = update;
+            this.render = render;
+          }
+          start() {
+            requestAnimationFrame(this.#frame);
+          }
+          #frame = (timestamp) => {
+            const dt = Math.min((timestamp - this.#previous) / 1000 || 0, 0.05);
+            this.#previous = timestamp;
+            this.update(dt);
+            this.render();
+            requestAnimationFrame(this.#frame);
+          };
+        }
+
+        // ===== levels.js =====
+        // Levels are pure data. Adding a hole = adding one object (no engine changes).
+        const LEVEL_DEFS = [
+          {
+            name: "Zig Zag",
+            par: 3,
+            start: [110, 250],
+            hole: [680, 250],
+            walls: [
+              [300, 60, 24, 250],
+              [500, 190, 24, 250],
+            ],
+            sand: [],
+            water: [],
+            bumpers: [],
+            movers: [],
+          },
+          {
+            name: "Water Crossing",
+            par: 3,
+            start: [110, 250],
+            hole: [690, 250],
+            walls: [],
+            sand: [
+              [150, 190, 70, 120],
+              [500, 60, 120, 120],
+              [500, 320, 120, 120],
+            ],
+            water: [
+              [340, 60, 110, 170],
+              [340, 270, 110, 170],
+            ],
+            bumpers: [[585, 250, 20]],
+            movers: [],
+          },
+          {
+            name: "Windmill Run",
+            par: 4,
+            start: [100, 250],
+            hole: [700, 250],
+            walls: [
+              [330, 60, 24, 150],
+              [330, 290, 24, 150],
+            ],
+            sand: [
+              [640, 60, 100, 90],
+              [640, 350, 100, 90],
+            ],
+            water: [
+              [420, 60, 80, 60],
+              [420, 380, 80, 60],
+            ],
+            bumpers: [
+              [650, 180, 16],
+              [650, 320, 16],
+            ],
+            movers: [
+              { type: "spinner", x: 342, y: 250, len: 52, w: 1.6 },
+              { type: "slider", x: 570, cy: 250, amp: 130, len: 90, sp: 1.1 },
+            ],
+          },
+        ];
+
+        // ===== game/movers.js =====
+        /** Strategy pattern: every mover exposes segmentAt(t); physics never cares which kind it is. */
+        class SpinningBlade {
+          constructor({ x, y, len, w }) {
+            Object.assign(this, { x, y, len, w });
+            this.hub = { x, y };
+          }
+          segmentAt(t) {
+            const a = this.w * t,
+              dx = Math.cos(a) * this.len,
+              dy = Math.sin(a) * this.len;
+            return {
+              ax: this.x - dx,
+              ay: this.y - dy,
+              bx: this.x + dx,
+              by: this.y + dy,
+              h: 4,
+              w: this.w,
+              cx: this.x,
+              cy: this.y,
+              vx: 0,
+              vy: 0,
+            };
+          }
+        }
+
+        class SlidingBarrier {
+          constructor({ x, cy, amp, len, sp }) {
+            Object.assign(this, { x, cy, amp, len, sp });
+            this.hub = null;
+          }
+          segmentAt(t) {
+            const y = this.cy + this.amp * Math.sin(this.sp * t);
+            const vy = this.amp * this.sp * Math.cos(this.sp * t);
+            return {
+              ax: this.x,
+              ay: y - this.len / 2,
+              bx: this.x,
+              by: y + this.len / 2,
+              h: 6,
+              w: 0,
+              cx: 0,
+              cy: 0,
+              vx: 0,
+              vy,
+            };
+          }
+        }
+
+        /** Factory: level data -> behaviour object. */
+        const MOVER_TYPES = { spinner: SpinningBlade, slider: SlidingBarrier };
+        const createMover = (def) => new MOVER_TYPES[def.type](def);
+
+        // ===== game/Level.js =====
+
+        /** Runtime model of one hole, built from plain data. Answers spatial questions only. */
+        class Level {
+          constructor(def) {
+            this.name = def.name;
+            this.par = def.par;
+            this.start = def.start;
+            this.hole = def.hole;
+            this.walls = [...BORDER_WALLS, ...def.walls];
+            this.sand = def.sand;
+            this.water = def.water;
+            this.bumpers = def.bumpers.map(([x, y, r]) => ({
+              x,
+              y,
+              r,
+              pulse: 0,
+            }));
+            this.movers = def.movers.map(createMover);
+            this.staticSegments = this.walls.flatMap(rectSegments);
+          }
+          segmentsAt(t) {
+            return [
+              ...this.staticSegments,
+              ...this.movers.map((m) => m.segmentAt(t)),
+            ];
+          }
+          inSand(x, y) {
+            return this.sand.some((r) => pointInRect(r, x, y));
+          }
+          inWater(x, y) {
+            return this.water.some((r) => pointInRect(r, x, y));
+          }
+          /** True if a decoration at (x,y) would not overlap gameplay objects. */
+          isFree(x, y, margin) {
+            const grow = ([rx, ry, rw, rh]) => [
+              rx - margin,
+              ry - margin,
+              rw + margin * 2,
+              rh + margin * 2,
+            ];
+            const blocked = [...this.walls, ...this.sand, ...this.water].some(
+              (r) => pointInRect(grow(r), x, y),
+            );
+            return (
+              !blocked &&
+              this.bumpers.every(
+                (b) => distance(x, y, b.x, b.y) > b.r + margin,
+              ) &&
+              distance(x, y, ...this.start) > 30 &&
+              distance(x, y, ...this.hole) > 50
+            );
+          }
+        }
+
+        // ===== game/Ball.js =====
+
+        class Ball {
+          constructor() {
+            this.reset(0, 0);
+          }
+          reset(x, y) {
+            Object.assign(this, { x, y, vx: 0, vy: 0, scale: 1, z: 0 });
+            this.lastSafe = [x, y];
+          }
+          get speed() {
+            return Math.hypot(this.vx, this.vy);
+          }
+          launch(dx, dy, power) {
+            this.lastSafe = [this.x, this.y];
+            this.vx = dx * power * BALL.maxSpeed;
+            this.vy = dy * power * BALL.maxSpeed;
+          }
+          stop() {
+            this.vx = this.vy = 0;
+          }
+          returnToLastSafe() {
+            [this.x, this.y] = this.lastSafe;
+            this.stop();
+          }
+        }
+
+        // ===== game/Session.js =====
+        /** Score keeping for one round. Pure logic, no DOM. */
+        class Session {
+          constructor(holeCount) {
+            this.holeCount = holeCount;
+            this.reset();
+          }
+          reset() {
+            this.scores = Array(this.holeCount).fill(null);
+            this.strokes = 0;
+          }
+          startHole() {
+            this.strokes = 0;
+          }
+          addStroke() {
+            this.strokes += 1;
+          }
+          finishHole(index) {
+            this.scores[index] = this.strokes;
+          }
+          get isComplete() {
+            return this.scores.every((s) => s !== null);
+          }
+          get total() {
+            return this.scores.reduce((sum, s) => sum + (s ?? 0), 0);
+          }
+          runningTotal(currentIndex) {
+            return (
+              this.scores.reduce(
+                (sum, s, i) => sum + (i === currentIndex ? 0 : (s ?? 0)),
+                0,
+              ) + this.strokes
+            );
+          }
+        }
+
+        function describeStrokes(strokes, par) {
+          const diff = strokes - par;
+          if (strokes === 1) return "Hole in one!";
+          if (diff <= -2) return "Eagle!";
+          return diff === -1
+            ? "Birdie!"
+            : diff === 0
+              ? "Par"
+              : diff === 1
+                ? "Bogey"
+                : `+${diff}`;
+        }
+
+        // ===== game/ScoreStore.js =====
+
+        /** Repository pattern: the rest of the game never touches localStorage directly. */
+        class ScoreStore {
+          best() {
+            try {
+              const v = Number(localStorage.getItem(STORAGE_KEY));
+              return v > 0 ? v : null;
+            } catch {
+              return null;
+            }
+          }
+          /** Returns true when the round is a new personal best. */
+          submit(total) {
+            const best = this.best();
+            if (best !== null && total >= best) return false;
+            try {
+              localStorage.setItem(STORAGE_KEY, String(total));
+            } catch {
+              /* storage unavailable */
+            }
+            return true;
+          }
+        }
+
+        // ===== systems/Physics.js =====
+
+        /** Fixed-step physics. Returns an outcome string; announces effects as events. */
+        class Physics {
+          constructor(bus) {
+            this.bus = bus;
+          }
+
+          /** @returns {"rolling"|"stopped"|"sunk"|"water"} */
+          step(ball, level, t) {
+            ball.x += ball.vx * PHYSICS.step;
+            ball.y += ball.vy * PHYSICS.step;
+            this.#applyFriction(ball, level);
+            for (const seg of level.segmentsAt(t))
+              this.#collideSegment(ball, seg);
+            for (const bumper of level.bumpers)
+              this.#collideBumper(ball, bumper);
+            if (level.inWater(ball.x, ball.y)) return "water";
+            if (this.#isCaptured(ball, level)) return "sunk";
+            return ball.speed < BALL.stopSpeed ? "stopped" : "rolling";
+          }
+
+          #applyFriction(ball, level) {
+            const sand = level.inSand(ball.x, ball.y);
+            const k = Math.max(
+              0,
+              1 -
+                (sand ? PHYSICS.sandFriction : PHYSICS.friction) * PHYSICS.step,
+            );
+            ball.vx *= k;
+            ball.vy *= k;
+            if (sand && Math.random() < 0.05)
+              this.bus.emit("ball:sand", {
+                x: ball.x,
+                y: ball.y,
+                vx: ball.vx,
+                vy: ball.vy,
+              });
+          }
+
+          /** Circle vs capsule. Reflection is computed relative to the wall's own velocity. */
+          #collideSegment(ball, seg) {
+            const p = closestPointOnSegment(seg, ball.x, ball.y);
+            let nx = ball.x - p.x,
+              ny = ball.y - p.y;
+            const d = Math.hypot(nx, ny),
+              reach = BALL.radius + seg.h;
+            if (d >= reach) return;
+            if (d < 1e-6) {
+              nx = -(seg.by - seg.ay);
+              ny = seg.bx - seg.ax;
+              const m = Math.hypot(nx, ny);
+              nx /= m;
+              ny /= m;
+            } else {
+              nx /= d;
+              ny /= d;
+            }
+            ball.x = p.x + nx * reach;
+            ball.y = p.y + ny * reach;
+            const wall = seg.w
+              ? {
+                  x: -seg.w * (p.y - seg.cy) + seg.vx,
+                  y: seg.w * (p.x - seg.cx) + seg.vy,
+                }
+              : { x: seg.vx, y: seg.vy };
+            const rx = ball.vx - wall.x,
+              ry = ball.vy - wall.y,
+              vn = rx * nx + ry * ny;
+            if (vn >= 0) return;
+            const k = (1 + BALL.wallBounce) * vn;
+            ball.vx = rx - k * nx + wall.x;
+            ball.vy = ry - k * ny + wall.y;
+            if (-vn > 50)
+              this.bus.emit("ball:wall", {
+                x: p.x + nx * BALL.radius,
+                y: p.y + ny * BALL.radius,
+                nx,
+                ny,
+                impact: -vn,
+                solid: seg.h === 0,
+              });
+          }
+
+          #collideBumper(ball, bumper) {
+            const dx = ball.x - bumper.x,
+              dy = ball.y - bumper.y,
+              d = Math.hypot(dx, dy),
+              reach = BALL.radius + bumper.r;
+            if (d >= reach) return;
+            const nx = dx / d,
+              ny = dy / d,
+              vn = ball.vx * nx + ball.vy * ny;
+            ball.x = bumper.x + nx * reach;
+            ball.y = bumper.y + ny * reach;
+            if (vn >= 0) return;
+            ball.vx -= (1 + PHYSICS.bumperBounce) * vn * nx;
+            ball.vy -= (1 + PHYSICS.bumperBounce) * vn * ny;
+            this.bus.emit("ball:bumper", {
+              x: ball.x,
+              y: ball.y,
+              nx,
+              ny,
+              bumper,
+            });
+          }
+
+          #isCaptured(ball, level) {
+            return (
+              distance(ball.x, ball.y, ...level.hole) < PHYSICS.holeRadius &&
+              ball.speed < PHYSICS.captureSpeed
+            );
+          }
+        }
+
+        // ===== systems/AimController.js =====
+
+        /** Holds the current aim and fires shots. Fed by pointer drags here and by GamepadController. */
+        class AimController {
+          enabled = false;
+          current = null;
+          #origin = null;
+          constructor(canvas, bus) {
+            this.canvas = canvas;
+            this.bus = bus;
+            canvas.addEventListener("pointerdown", (e) => this.#down(e));
+            canvas.addEventListener(
+              "pointermove",
+              (e) => this.#origin && this.#drag(this.#toWorld(e)),
+            );
+            canvas.addEventListener("pointerup", () => this.fire());
+            canvas.addEventListener("pointercancel", () => this.cancel());
+          }
+          get isDragging() {
+            return this.#origin !== null;
+          }
+          set(dx, dy, power) {
+            this.current = { dx, dy, power };
+          }
+          cancel() {
+            this.current = null;
+            this.#origin = null;
+          }
+          fire() {
+            const shot = this.current;
+            this.cancel();
+            if (shot && shot.power >= BALL.minPower)
+              this.bus.emit("aim:shoot", shot);
+          }
+          #toWorld(e) {
+            const r = this.canvas.getBoundingClientRect();
+            return [
+              ((e.clientX - r.left) * WORLD.width) / r.width,
+              ((e.clientY - r.top) * WORLD.height) / r.height,
+            ];
+          }
+          #down(e) {
+            if (!this.enabled) return;
+            this.canvas.setPointerCapture(e.pointerId);
+            this.#origin = this.#toWorld(e);
+            this.#drag(this.#origin);
+          }
+          #drag([x, y]) {
+            const vx = this.#origin[0] - x,
+              vy = this.#origin[1] - y,
+              len = Math.hypot(vx, vy) || 1;
+            this.set(
+              vx / len,
+              vy / len,
+              Math.min(len, BALL.dragMax) / BALL.dragMax,
+            );
+          }
+        }
+
+        // ===== systems/GamepadController.js =====
+
+        const PAD = {
+          A: 0,
+          B: 1,
+          Y: 3,
+          LB: 4,
+          RB: 5,
+          RT: 7,
+          START: 9,
+          UP: 12,
+          DOWN: 13,
+          LEFT: 14,
+          RIGHT: 15,
+        };
+
+        /**
+         * Xbox-style controller support (Gamepad API, also works with PlayStation/Switch pads).
+         *  Aim:  left stick = direction, LB/RB or D-pad = fine turn, hold A/RT = charge, release = putt, B = cancel.
+         *  Menu: stick/D-pad up-down = move, A = select, B = back.   Start = menu, Y = restart.
+         * Polled once per frame; edge detection is done by comparing with the previous frame.
+         */
+        class GamepadController {
+          active = false;
+          #prev = {};
+          #pad = null;
+          #charging = false;
+          #charge = 0;
+          #angle = 0;
+          #level = null;
+          #menuIndex = 0;
+          #menuRef = null;
+          #prevDir = 0;
+
+          constructor({ aim, bus, overlay }) {
+            Object.assign(this, { aim, bus, overlay });
+            addEventListener("gamepadconnected", (e) =>
+              bus.emit(
+                "toast",
+                `🎮 ${e.gamepad.id.split("(")[0].trim()} connected`,
+              ),
+            );
+            addEventListener("gamepaddisconnected", () =>
+              bus.emit("toast", "Controller disconnected"),
+            );
+            bus.on("ball:shot", (e) =>
+              this.#rumble(0.2, 0.3 + e.power * 0.4, 90),
+            );
+            bus.on("ball:wall", (e) =>
+              this.#rumble(Math.min(1, e.impact / 500), 0.2, 60),
+            );
+            bus.on("ball:bumper", () => this.#rumble(0.6, 0.6, 90));
+            bus.on("ball:water", () => this.#rumble(0.3, 0.8, 220));
+            bus.on("ball:sink", () => this.#rumble(0.5, 1, 320));
+          }
+
+          update(dt, frame) {
+            this.#pad =
+              [...(navigator.getGamepads?.() ?? [])].find(Boolean) ?? null;
+            const pad = this.#pad;
+            if (!pad) return;
+            const pressed = (i) => !!pad.buttons[i]?.pressed;
+            const edge = (i) => pressed(i) && !this.#prev[i];
+            const sx = pad.axes[0] ?? 0,
+              sy = pad.axes[1] ?? 0;
+            if (
+              Math.hypot(sx, sy) > GAMEPAD.deadzone ||
+              pad.buttons.some((b) => b.pressed)
+            )
+              this.active = true;
+
+            if (edge(PAD.START)) this.bus.emit("ui:menu");
+            if (edge(PAD.Y)) this.bus.emit("ui:restart");
+            if (this.overlay.isOpen) this.#navigateMenu(edge, sy, pressed);
+            else this.#aim(dt, frame, edge, pressed, sx, sy);
+
+            pad.buttons.forEach((b, i) => {
+              this.#prev[i] = b.pressed;
+            });
+          }
+
+          #aim(dt, frame, edge, pressed, sx, sy) {
+            if (!this.aim.enabled) {
+              this.#charging = false;
+              this.#charge = 0;
+              return;
+            }
+            if (frame.level !== this.#level) {
+              this.#level = frame.level;
+              this.#angle = Math.atan2(
+                frame.level.hole[1] - frame.ball.y,
+                frame.level.hole[0] - frame.ball.x,
+              );
+            }
+            if (Math.hypot(sx, sy) > GAMEPAD.deadzone)
+              this.#angle = Math.atan2(sy, sx);
+            const turn =
+              (pressed(PAD.RIGHT) || pressed(PAD.RB) ? 1 : 0) -
+              (pressed(PAD.LEFT) || pressed(PAD.LB) ? 1 : 0);
+            this.#angle += turn * GAMEPAD.fineTurn * dt;
+
+            if (edge(PAD.B)) {
+              this.#charging = false;
+              this.#charge = 0;
+            } else if (!this.#charging && (edge(PAD.A) || edge(PAD.RT))) {
+              this.#charging = true;
+              this.#charge = 0;
+            }
+            const holding = pressed(PAD.A) || pressed(PAD.RT);
+            if (this.#charging && holding)
+              this.#charge += dt / GAMEPAD.chargeTime;
+
+            const phase = this.#charge % 2,
+              power = this.#charging ? (phase < 1 ? phase : 2 - phase) : 0;
+            if (!this.active || this.aim.isDragging) return;
+            this.aim.set(Math.cos(this.#angle), Math.sin(this.#angle), power);
+            if (this.#charging && !holding) {
+              this.#charging = false;
+              this.#charge = 0;
+              this.aim.fire();
+            }
+          }
+
+          #navigateMenu(edge, sy, pressed) {
+            const buttons = [...this.overlay.card.querySelectorAll("button")];
+            if (!buttons.length) return;
+            if (this.#menuRef !== buttons[0]) {
+              this.#menuRef = buttons[0];
+              this.#menuIndex = 0;
+            }
+            const dir = sy < -0.6 ? -1 : sy > 0.6 ? 1 : 0;
+            const step =
+              (edge(PAD.DOWN) ? 1 : 0) - (edge(PAD.UP) ? 1 : 0) ||
+              (dir && dir !== this.#prevDir ? dir : 0);
+            this.#prevDir = dir;
+            this.#menuIndex =
+              (this.#menuIndex + step + buttons.length) % buttons.length;
+            buttons.forEach((b, i) =>
+              b.classList.toggle(
+                "pad-focus",
+                this.active && i === this.#menuIndex,
+              ),
+            );
+            if (edge(PAD.A)) buttons[this.#menuIndex].click();
+            if (edge(PAD.B))
+              this.overlay.card.querySelector('[data-action="menu"]')?.click();
+          }
+
+          #rumble(strong, weak, ms) {
+            this.#pad?.vibrationActuator
+              ?.playEffect?.("dual-rumble", {
+                duration: ms,
+                strongMagnitude: strong,
+                weakMagnitude: weak,
+              })
+              ?.catch?.(() => {});
+          }
+        }
+
+        // ===== systems/SoundEngine.js =====
+
+        /** Listens to gameplay events. Plays your sound file if provided (AUDIO.useSfxFiles), else a synthesised fallback. */
+        class SoundEngine {
+          muted = false;
+          #ctx = null;
+          #files = {};
+          #last = {};
+          constructor(bus) {
+            this.bus = bus;
+            if (AUDIO.useSfxFiles) this.#preload();
+            const on = (event, name, synth, throttleMs = 0) =>
+              bus.on(event, (e) => {
+                if (throttleMs && !this.#throttle(name, throttleMs)) return;
+                this.#play(name, () => synth(e));
+              });
+            on("ball:shot", "shot", (e) =>
+              this.#tone(180 + e.power * 200, 0.12, "triangle"),
+            );
+            on("ball:wall", "wall", (e) =>
+              this.#tone(300 + Math.min(e.impact, 400), 0.06, "square", 0.06),
+            );
+            on("ball:bumper", "bumper", () => this.#tone(620, 0.1));
+            on("ball:sand", "sand", () => this.#noise(0.09, 1800, 0.05), 110);
+            on("ball:water", "splash", () => this.#splash());
+            on("ball:sink", "cup", () => {
+              this.#tone(520, 0.15);
+              this.#tone(780, 0.3);
+            });
+            on("ball:land", "land", () => this.#tone(140, 0.1, "sine", 0.1));
+            on("level:started", "whoosh", () => this.#sweep());
+            on("ui:click", "click", () =>
+              this.#tone(660, 0.05, "triangle", 0.07),
+            );
+            on("round:complete", "win", () =>
+              [523, 659, 784, 1047].forEach((f, i) =>
+                setTimeout(() => this.#tone(f, 0.25, "triangle", 0.1), i * 120),
+              ),
+            );
+          }
+          toggle() {
+            this.muted = !this.muted;
+            this.bus.emit("audio:muted", this.muted);
+          }
+
+          #preload() {
+            for (const [name, file] of Object.entries(AUDIO.sfxFiles)) {
+              const audio = new Audio(AUDIO.sfxDir + file);
+              audio.preload = "auto";
+              audio.addEventListener("error", () => {
+                this.#files[name] = null;
+              });
+              this.#files[name] = audio;
+            }
+          }
+          #play(name, synth) {
+            if (this.muted) return;
+            const file = this.#files[name];
+            if (file && file.readyState >= 2) {
+              const clone = file.cloneNode();
+              clone.volume = AUDIO.sfxVolume;
+              clone.play().catch(() => {});
+            } else synth();
+          }
+          #throttle(key, ms) {
+            const now = performance.now();
+            if (now - (this.#last[key] ?? 0) < ms) return false;
+            this.#last[key] = now;
+            return true;
+          }
+          #context() {
+            try {
+              return (this.#ctx ??= new AudioContext());
+            } catch {
+              return null;
+            }
+          }
+
+          #tone(freq, duration, type = "sine", volume = 0.12) {
+            const ctx = this.#context();
+            if (!ctx) return;
+            const osc = ctx.createOscillator(),
+              gain = ctx.createGain(),
+              now = ctx.currentTime;
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start();
+            osc.stop(now + duration);
+          }
+          #noise(duration, cutoff, volume) {
+            const ctx = this.#context();
+            if (!ctx) return;
+            const buffer = ctx.createBuffer(
+                1,
+                Math.max(1, ctx.sampleRate * duration),
+                ctx.sampleRate,
+              ),
+              data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++)
+              data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+            const src = ctx.createBufferSource(),
+              filter = ctx.createBiquadFilter(),
+              gain = ctx.createGain();
+            src.buffer = buffer;
+            filter.type = "bandpass";
+            filter.frequency.value = cutoff;
+            gain.gain.value = volume;
+            src.connect(filter).connect(gain).connect(ctx.destination);
+            src.start();
+          }
+          #splash() {
+            this.#noise(0.5, 1300, 0.2);
+            this.#tone(90, 0.35, "sine", 0.1);
+            [420, 540, 480].forEach((f, i) =>
+              setTimeout(() => this.#tone(f, 0.07, "sine", 0.05), 130 + i * 90),
+            );
+          }
+          #sweep() {
+            const ctx = this.#context();
+            if (!ctx) return;
+            const osc = ctx.createOscillator(),
+              gain = ctx.createGain(),
+              now = ctx.currentTime;
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(900, now + 0.4);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start();
+            osc.stop(now + 0.45);
+          }
+        }
+
+        // ===== systems/MusicPlayer.js =====
+
+        /** Looping background music. Starts after the first user gesture (browser autoplay rules),
+         *  fades in/out, follows the mute toggle, pauses when the tab is hidden, ignores a missing file. */
+        class MusicPlayer {
+          #audio;
+          #fade = null;
+          #started = false;
+          #muted = false;
+          constructor(bus) {
+            this.#audio = new Audio(AUDIO.bgmSrc);
+            Object.assign(this.#audio, {
+              loop: true,
+              volume: 0,
+              preload: "auto",
+            });
+            this.#audio.addEventListener("error", () => {
+              this.#audio = null;
+            });
+            bus.on("audio:muted", (muted) => this.#setMuted(muted));
+            const start = () => this.#start();
+            ["pointerdown", "keydown"].forEach((type) =>
+              addEventListener(type, start, { once: true }),
+            );
+            document.addEventListener("visibilitychange", () =>
+              this.#onVisibility(),
+            );
+          }
+          #start() {
+            if (!this.#audio || this.#started || this.#muted) return;
+            this.#audio
+              .play()
+              .then(() => {
+                this.#started = true;
+                this.#fadeTo(AUDIO.bgmVolume);
+              })
+              .catch(() => {});
+          }
+          #setMuted(muted) {
+            this.#muted = muted;
+            if (!this.#audio) return;
+            if (muted) this.#fadeTo(0, () => this.#audio?.pause());
+            else if (this.#started)
+              this.#audio
+                .play()
+                .then(() => this.#fadeTo(AUDIO.bgmVolume))
+                .catch(() => {});
+            else this.#start();
+          }
+          #onVisibility() {
+            if (!this.#audio || !this.#started || this.#muted) return;
+            if (document.hidden) this.#audio.pause();
+            else this.#audio.play().catch(() => {});
+          }
+          #fadeTo(target, done) {
+            clearInterval(this.#fade);
+            this.#fade = setInterval(() => {
+              if (!this.#audio) return clearInterval(this.#fade);
+              const diff = target - this.#audio.volume;
+              if (Math.abs(diff) < 0.02) {
+                this.#audio.volume = target;
+                clearInterval(this.#fade);
+                done?.();
+              } else
+                this.#audio.volume = Math.min(
+                  1,
+                  Math.max(0, this.#audio.volume + Math.sign(diff) * 0.02),
+                );
+            }, 50);
+          }
+        }
+
+        // ===== systems/Effects.js =====
+        const WOOD_COLORS = ["#fff", "#ffe0b2", "#d9a066"];
+        const BLADE_COLORS = ["#fff", "#ff8a80"];
+        const WATER_COLORS = ["#bfe3ff", "#fff", "#5fb0f5"];
+        const TRAIL_LENGTH = 26;
+
+        /** "Game feel": particles, ripples, trail, popups, screen shake. Purely reactive to events. */
+        class Effects {
+          parts = [];
+          ripples = [];
+          trail = [];
+          popups = [];
+          shake = 0;
+          #pulsing = new Set();
+          constructor(bus) {
+            bus.on("level:loaded", () => this.reset());
+            bus.on("ball:shot", (e) => {
+              this.#burst(e.x, e.y, -e.dx, -e.dy, 8, ["#fff", "#c8e6c9"], 90);
+              this.#ring(e.x, e.y, "255,255,255", 70);
+            });
+            bus.on("ball:wall", (e) => this.#onWall(e));
+            bus.on("ball:bumper", (e) => this.#onBumper(e));
+            bus.on("ball:sand", (e) =>
+              this.#burst(
+                e.x,
+                e.y,
+                -e.vx,
+                -e.vy,
+                2,
+                ["#e8d198", "#cdb577"],
+                50,
+              ),
+            );
+            bus.on("ball:water", (e) => this.#onWater(e));
+            bus.on("ball:respawn", (e) => {
+              this.#ring(e.x, e.y, "255,255,255", 90);
+              this.#burst(
+                e.x,
+                e.y,
+                0,
+                -1,
+                12,
+                ["#fff", "#c8e6c9", "#ffd54f"],
+                120,
+                200,
+                true,
+              );
+            });
+            bus.on("ball:land", (e) => {
+              this.#ring(e.x, e.y, "255,255,255", 80);
+              this.#burst(e.x, e.y, 0, -1, 10, ["#c8e6c9", "#fff"], 90, 160);
+            });
+            bus.on("ball:sink", (e) => this.#onSink(e));
+          }
+          reset() {
+            this.parts = [];
+            this.ripples = [];
+            this.popups = [];
+            this.trail.length = 0;
+            this.shake = 0;
+          }
+
+          update(dt, ball, isRolling) {
+            for (const p of this.parts) {
+              const drag = p.drag ? Math.pow(0.0128, dt) : 1;
+              p.vx *= drag;
+              p.vy *= drag;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.vy += p.gravity * dt;
+              p.life -= dt * p.decay;
+            }
+            this.parts = this.parts.filter((p) => p.life > 0);
+            for (const r of this.ripples) {
+              r.radius += r.speed * dt;
+              r.alpha -= dt * 2;
+            }
+            this.ripples = this.ripples.filter((r) => r.alpha > 0);
+            this.popups.forEach((p) => {
+              p.time -= dt;
+            });
+            this.popups = this.popups.filter((p) => p.time > 0);
+            for (const b of this.#pulsing) {
+              b.pulse = Math.max(0, b.pulse - dt * 4);
+              if (!b.pulse) this.#pulsing.delete(b);
+            }
+            this.shake = Math.max(0, this.shake - dt * 25);
+            if (isRolling)
+              this.trail.push({ x: ball.x, y: ball.y, speed: ball.speed });
+            if (
+              this.trail.length > TRAIL_LENGTH ||
+              (!isRolling && this.trail.length)
+            )
+              this.trail.shift();
+          }
+
+          #onWall({ x, y, nx, ny, impact, solid }) {
+            this.#burst(
+              x,
+              y,
+              nx,
+              ny,
+              Math.min(16, 3 + ((impact / 40) | 0)),
+              solid ? WOOD_COLORS : BLADE_COLORS,
+              Math.min(260, 80 + impact * 0.5),
+            );
+            this.#ring(x, y, "255,255,255", 60 + impact * 0.1);
+            this.shake = Math.max(this.shake, Math.min(5, impact / 120));
+          }
+          #onBumper({ x, y, nx, ny, bumper }) {
+            bumper.pulse = 1;
+            this.#pulsing.add(bumper);
+            this.#burst(x, y, nx, ny, 10, ["#ffd54f", "#fff", "#ff9800"], 200);
+            this.#ring(bumper.x, bumper.y, "255,200,60", 150);
+            this.shake = Math.max(this.shake, 2);
+          }
+          /** Splash: droplet fountain + crown of fast droplets + rising bubbles + staggered rings + "+1" popup. */
+          #onWater({ x, y }) {
+            this.#burst(x, y, 0, -1, 22, WATER_COLORS, 220, 480, true);
+            this.#burst(x, y, 0, -1, 14, ["#e3f2fd", "#fff"], 120, 300, true);
+            for (let i = 0; i < 8; i++)
+              this.parts.push({
+                x: x + (Math.random() - 0.5) * 14,
+                y: y + (Math.random() - 0.5) * 8,
+                vx: (Math.random() - 0.5) * 20,
+                vy: -20 - Math.random() * 30,
+                life: 1,
+                decay: 0.8,
+                size: 2 + Math.random() * 2,
+                gravity: -40,
+                drag: true,
+                round: true,
+                color: "rgba(220,240,255,.8)",
+              });
+            this.#ring(x, y, "255,255,255", 130);
+            this.#ring(x, y, "160,210,255", 80);
+            this.#ring(x, y, "255,255,255", 45);
+            this.popups.push({
+              text: "Splash! +1",
+              x,
+              y: y - 24,
+              time: 1.2,
+              duration: 1.2,
+              color: "#8fd3ff",
+            });
+            this.trail.length = 0;
+            this.shake = Math.max(this.shake, 2);
+          }
+          #onSink({ x, y, text }) {
+            this.#ring(x, y, "255,235,120", 90);
+            this.#ring(x, y, "255,255,255", 150);
+            this.shake = 3;
+            this.popups.push({
+              text,
+              x,
+              y: y - 50,
+              time: 1.4,
+              duration: 1.4,
+              color: "#ffd54f",
+            });
+            for (let i = 0; i < 50; i++) {
+              const a = Math.random() * Math.PI * 2,
+                s = 60 + Math.random() * 180;
+              this.parts.push({
+                x,
+                y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s - 80,
+                life: 1,
+                decay: 1,
+                size: 4,
+                gravity: 300,
+                drag: false,
+                round: false,
+                color: `hsl(${Math.random() * 360},90%,60%)`,
+              });
+            }
+          }
+          #ring(x, y, color, speed) {
+            this.ripples.push({ x, y, radius: 3, speed, alpha: 1, color });
+          }
+          #burst(
+            x,
+            y,
+            nx,
+            ny,
+            count,
+            colors,
+            speed,
+            gravity = 0,
+            round = false,
+          ) {
+            for (let i = 0; i < count; i++) {
+              const a = Math.atan2(ny, nx) + (Math.random() - 0.5) * 2.2,
+                v = speed * (0.3 + Math.random());
+              this.parts.push({
+                x,
+                y,
+                vx: Math.cos(a) * v,
+                vy: Math.sin(a) * v,
+                life: 1,
+                decay: 2.2 + Math.random() * 2,
+                size: 1.5 + Math.random() * 2.5,
+                gravity,
+                drag: true,
+                round,
+                color: colors[i % colors.length],
+              });
+            }
+          }
+        }
+
+        // ===== render/Ambient.js =====
+
+        const PETAL_COLORS = [
+          "#ffffff",
+          "#ffd54f",
+          "#f48fb1",
+          "#ce93d8",
+          "#ff8a65",
+        ];
+        const WING_COLORS = [
+          "#ffb300",
+          "#ff7043",
+          "#42a5f5",
+          "#ab47bc",
+          "#ffee58",
+        ];
+
+        class Flower {
+          constructor(x, y, color, size, phase) {
+            Object.assign(this, { x, y, color, size, phase });
+          }
+          draw(ctx, t) {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(Math.sin(t * 1.6 + this.phase) * 0.25);
+            ctx.fillStyle = "rgba(0,0,0,.15)";
+            ctx.beginPath();
+            ctx.arc(1.5, 2, this.size + 2, 0, 7);
+            ctx.fill();
+            ctx.fillStyle = this.color;
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5;
+              ctx.beginPath();
+              ctx.arc(
+                Math.cos(a) * this.size,
+                Math.sin(a) * this.size,
+                this.size * 0.7,
+                0,
+                7,
+              );
+              ctx.fill();
+            }
+            ctx.fillStyle = "#f9a825";
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size * 0.5, 0, 7);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        class Butterfly {
+          constructor(rng) {
+            this.x = rng() * WORLD.width;
+            this.y = rng() * WORLD.height;
+            this.angle = rng() * Math.PI * 2;
+            this.turn = 0;
+            this.flap = rng() * 6;
+            this.speed =
+              AMBIENT.butterflySpeed[0] +
+              rng() * (AMBIENT.butterflySpeed[1] - AMBIENT.butterflySpeed[0]);
+            this.color = WING_COLORS[Math.floor(rng() * WING_COLORS.length)];
+          }
+          update(dt) {
+            this.turn = clamp(
+              this.turn + (Math.random() - 0.5) * dt * 4,
+              -0.8,
+              0.8,
+            );
+            this.angle += this.turn * dt;
+            this.#steerInside(dt);
+            this.x += Math.cos(this.angle) * this.speed * dt;
+            this.y += Math.sin(this.angle) * this.speed * dt;
+            this.flap += dt * AMBIENT.flapRate;
+          }
+          #steerInside(dt) {
+            const m = 40,
+              { width: w, height: h } = WORLD;
+            if (this.x > m && this.x < w - m && this.y > m && this.y < h - m)
+              return;
+            const diff =
+              Math.atan2(h / 2 - this.y, w / 2 - this.x) - this.angle;
+            this.angle += Math.atan2(Math.sin(diff), Math.cos(diff)) * dt * 2;
+          }
+          draw(ctx) {
+            this.#paint(ctx, 6, 9, "rgba(0,0,0,.18)");
+            this.#paint(ctx, 0, 0, this.color);
+          }
+          #paint(ctx, ox, oy, color) {
+            const open = 0.25 + 0.75 * Math.abs(Math.sin(this.flap));
+            ctx.save();
+            ctx.translate(this.x + ox, this.y + oy);
+            ctx.rotate(this.angle + Math.PI / 2);
+            ctx.fillStyle = color;
+            for (const side of [-1, 1]) {
+              ctx.save();
+              ctx.scale(side * open, 1);
+              ctx.beginPath();
+              ctx.ellipse(5, -3, 5, 4, -0.4, 0, 7);
+              ctx.ellipse(4, 4, 3.5, 3, 0.4, 0, 7);
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.fillStyle = oy ? color : "#2b2b2b";
+            ctx.fillRect(-0.8, -5, 1.6, 10);
+            ctx.restore();
+          }
+        }
+
+        /** Living decoration: flowers on the fairway and butterflies fluttering over the course. */
+        class Ambient {
+          constructor(level, seed) {
+            const rng = createRng(seed);
+            this.flowers = Ambient.#scatter(level, rng);
+            this.butterflies = Array.from(
+              { length: AMBIENT.butterflies },
+              () => new Butterfly(rng),
+            );
+          }
+          update(dt) {
+            this.butterflies.forEach((b) => b.update(dt));
+          }
+          drawFlowers(ctx, t) {
+            this.flowers.forEach((f) => f.draw(ctx, t));
+          }
+          drawButterflies(ctx) {
+            this.butterflies.forEach((b) => b.draw(ctx));
+          }
+
+          static #scatter(level, rng) {
+            const flowers = [];
+            for (let cluster = 0; cluster < 14; cluster++) {
+              const cx = 70 + rng() * 660,
+                cy = 70 + rng() * 360;
+              if (!level.isFree(cx, cy, 16)) continue;
+              const color = PETAL_COLORS[cluster % PETAL_COLORS.length];
+              for (let i = 0; i < 3 + Math.floor(rng() * 3); i++) {
+                const x = cx + (rng() - 0.5) * 36,
+                  y = cy + (rng() - 0.5) * 36;
+                if (level.isFree(x, y, 12))
+                  flowers.push(
+                    new Flower(x, y, color, 2.2 + rng() * 1.2, rng() * 6),
+                  );
+              }
+            }
+            return flowers;
+          }
+        }
+
+        // ===== render/MenuScene.js =====
+
+        const MENU_PETALS = [
+          "#ffffff",
+          "#ffd54f",
+          "#f48fb1",
+          "#ce93d8",
+          "#ff8a65",
+        ];
+        const DEMO_CYCLE = 6;
+        const DEMO = { hole: [650, 420], start: [360, 452] };
+
+        /** Dedicated title-screen scene (its own world, not a dimmed level): sunny hills + a looping demo putt. */
+        class MenuScene {
+          constructor() {
+            const rng = createRng(11);
+            this.butterflies = Array.from(
+              { length: 3 },
+              () => new Butterfly(rng),
+            );
+            this.clouds = Array.from({ length: 5 }, (_, i) => ({
+              x: i * 190,
+              y: 40 + rng() * 120,
+              scale: 0.7 + rng() * 0.7,
+              speed: 5 + rng() * 7,
+            }));
+            this.flowers = Array.from(
+              { length: 26 },
+              (_, i) =>
+                new Flower(
+                  20 + rng() * 760,
+                  385 + rng() * 100,
+                  MENU_PETALS[i % 5],
+                  3 + rng() * 2,
+                  rng() * 6,
+                ),
+            );
+          }
+          update(dt) {
+            this.butterflies.forEach((b) => b.update(dt));
+          }
+
+          draw(ctx, t) {
+            ctx.clearRect(0, 0, WORLD.width, WORLD.height);
+            this.#sky(ctx, t);
+            this.#hills(ctx);
+            this.#ground(ctx);
+            this.#demo(ctx, t);
+            this.flowers.forEach((f) => f.draw(ctx, t));
+            this.butterflies.forEach((b) => b.draw(ctx));
+            const v = ctx.createRadialGradient(400, 250, 220, 400, 250, 520);
+            v.addColorStop(0, "rgba(0,0,0,0)");
+            v.addColorStop(1, "rgba(0,40,20,.28)");
+            ctx.fillStyle = v;
+            ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+          }
+
+          #sky(ctx, t) {
+            const sky = ctx.createLinearGradient(0, 0, 0, 340);
+            sky.addColorStop(0, "#5fb8ff");
+            sky.addColorStop(1, "#e6f7ff");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+            const pulse = 1 + Math.sin(t * 1.2) * 0.05,
+              sun = ctx.createRadialGradient(660, 95, 5, 660, 95, 110 * pulse);
+            sun.addColorStop(0, "rgba(255,250,200,1)");
+            sun.addColorStop(0.3, "rgba(255,240,150,.7)");
+            sun.addColorStop(1, "rgba(255,240,150,0)");
+            ctx.fillStyle = sun;
+            ctx.fillRect(500, 0, 300, 250);
+            ctx.fillStyle = "#fff8c4";
+            ctx.beginPath();
+            ctx.arc(660, 95, 34, 0, 7);
+            ctx.fill();
+            this.clouds.forEach((c) => {
+              const x = ((c.x + t * c.speed) % (WORLD.width + 240)) - 120;
+              ctx.fillStyle = "rgba(255,255,255,.92)";
+              [
+                [0, 0, 26],
+                [24, -8, 22],
+                [48, 0, 26],
+                [22, 8, 24],
+              ].forEach(([dx, dy, r]) => {
+                ctx.beginPath();
+                ctx.arc(
+                  x + dx * c.scale,
+                  c.y + dy * c.scale,
+                  r * c.scale,
+                  0,
+                  7,
+                );
+                ctx.fill();
+              });
+            });
+          }
+
+          #hills(ctx) {
+            [
+              { c: "#8fd19e", b: 300, a: 22, f: 0.011, p: 0 },
+              { c: "#5fba72", b: 335, a: 18, f: 0.016, p: 2 },
+              { c: "#3f9a55", b: 365, a: 14, f: 0.02, p: 4 },
+            ].forEach((h) => {
+              ctx.fillStyle = h.c;
+              ctx.beginPath();
+              ctx.moveTo(0, WORLD.height);
+              for (let x = 0; x <= WORLD.width; x += 10)
+                ctx.lineTo(x, h.b + Math.sin(x * h.f + h.p) * h.a);
+              ctx.lineTo(WORLD.width, WORLD.height);
+              ctx.fill();
+            });
+          }
+
+          #ground(ctx) {
+            const g = ctx.createLinearGradient(0, 372, 0, WORLD.height);
+            g.addColorStop(0, "#6fc971");
+            g.addColorStop(1, "#3f9a4b");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 372, WORLD.width, WORLD.height - 372);
+            ctx.fillStyle = "rgba(0,0,0,.05)";
+            for (let x = 0; x < WORLD.width; x += 50)
+              if ((x / 50) % 2) ctx.fillRect(x, 372, 50, WORLD.height - 372);
+          }
+
+          #demo(ctx, t) {
+            const [hx, hy] = DEMO.hole,
+              [sx, sy] = DEMO.start,
+              c = t % DEMO_CYCLE;
+            ctx.fillStyle = "#2a4a2a";
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, 19, 8, 0, 0, 7);
+            ctx.fill();
+            ctx.fillStyle = "#111";
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, 15, 6, 0, 0, 7);
+            ctx.fill();
+            const wave = Math.sin(t * 5) * 3;
+            ctx.strokeStyle = "#eee";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(hx, hy - 78);
+            ctx.stroke();
+            ctx.fillStyle = "#e53935";
+            ctx.beginPath();
+            ctx.moveTo(hx, hy - 78);
+            ctx.quadraticCurveTo(
+              hx + 18,
+              hy - 78 + wave,
+              hx + 40,
+              hy - 66 + wave * 0.6,
+            );
+            ctx.quadraticCurveTo(hx + 18, hy - 58 + wave, hx, hy - 52);
+            ctx.fill();
+
+            let x = sx,
+              y = sy,
+              z = 0,
+              scale = 1;
+            const trail = [];
+            if (c < 0.6) {
+              const k = c / 0.6;
+              z = 70 * (1 - k * k);
+            } else if (c < 1) {
+              /* waiting on the tee */
+            } else if (c < 2.8) {
+              const p = easeOutCubic((c - 1) / 1.8);
+              x = sx + (hx - sx) * p;
+              y = sy + (hy - sy) * p;
+              for (let i = 1; i <= 10; i++) {
+                const q = Math.max(0, p - i * 0.025);
+                trail.push([
+                  sx + (hx - sx) * q,
+                  sy + (hy - sy) * q,
+                  1 - i / 11,
+                ]);
+              }
+            } else if (c < 3.4) {
+              const q = (c - 2.8) / 0.6;
+              x = hx + Math.cos(q * 12) * (1 - q) * 8;
+              y = hy;
+              scale = 1 - q * q;
+            } else scale = 0;
+            trail.forEach(([tx, ty, a]) => {
+              ctx.fillStyle = `rgba(200,230,255,${a * 0.5})`;
+              ctx.beginPath();
+              ctx.arc(tx, ty - 8, 8 * a, 0, 7);
+              ctx.fill();
+            });
+            if (scale > 0) {
+              ctx.fillStyle = "rgba(0,0,0,.25)";
+              ctx.beginPath();
+              ctx.ellipse(x, y, 9 * scale, 3.5 * scale, 0, 0, 7);
+              ctx.fill();
+              ctx.fillStyle = "#fff";
+              ctx.beginPath();
+              ctx.arc(x, y - 8 * scale - z, 8 * scale, 0, 7);
+              ctx.fill();
+              ctx.fillStyle = "rgba(0,0,0,.12)";
+              ctx.beginPath();
+              ctx.arc(x + 2, y - 6 * scale - z, 5 * scale, 0, 7);
+              ctx.fill();
+            }
+            if (c > 3.3 && c < 4.4) {
+              const q = c - 3.3;
+              ctx.strokeStyle = `rgba(255,235,120,${1 - q / 1.1})`;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.ellipse(hx, hy, 15 + q * 60, 6 + q * 24, 0, 0, 7);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // ===== render/Background.js =====
+
+        /** Pre-renders static scenery once per level onto an offscreen canvas (big perf win). */
+        function buildBackground(level, seed) {
+          const canvas = document.createElement("canvas");
+          canvas.width = WORLD.width * RENDER_SCALE;
+          canvas.height = WORLD.height * RENDER_SCALE;
+          const g = canvas.getContext("2d");
+          g.scale(RENDER_SCALE, RENDER_SCALE);
+          const rng = createRng(seed);
+          paintRough(g, rng);
+          paintBushes(g, rng);
+          paintFairway(g, rng);
+          paintGreens(g, level);
+          paintEdgeShadows(g);
+          return canvas;
+        }
+
+        function paintRough(g, rng) {
+          const grad = g.createRadialGradient(400, 250, 120, 400, 250, 520);
+          grad.addColorStop(0, "#2f7048");
+          grad.addColorStop(1, "#12301f");
+          g.fillStyle = grad;
+          g.fillRect(0, 0, WORLD.width, WORLD.height);
+          g.strokeStyle = "rgba(140,220,120,.22)";
+          g.lineWidth = 1;
+          for (let i = 0; i < 300; i++) {
+            const x = rng() * WORLD.width,
+              y = rng() * WORLD.height;
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(x - 2, y - 5);
+            g.moveTo(x, y);
+            g.lineTo(x + 2, y - 4);
+            g.stroke();
+          }
+        }
+
+        function paintBushes(g, rng) {
+          const { width: w, height: h } = WORLD;
+          for (let i = 0; i < 44; i++) {
+            const edge = i % 4,
+              along = rng() * (edge < 2 ? w : h),
+              inset = 4 + rng() * 26,
+              r = 8 + rng() * 9;
+            const x = edge < 2 ? along : edge === 2 ? inset : w - inset;
+            const y = edge < 2 ? (edge === 0 ? inset : h - inset) : along;
+            g.fillStyle = "rgba(0,0,0,.3)";
+            g.beginPath();
+            g.arc(x + 3, y + 4, r, 0, 7);
+            g.fill();
+            g.fillStyle = ["#1f6b34", "#277d3c", "#2e8a44"][i % 3];
+            g.beginPath();
+            g.arc(x, y, r, 0, 7);
+            g.fill();
+            g.fillStyle = "rgba(190,255,170,.28)";
+            g.beginPath();
+            g.arc(x - r * 0.3, y - r * 0.3, r * 0.55, 0, 7);
+            g.fill();
+            if (i % 5 === 0) {
+              g.fillStyle = ["#fff", "#ffd54f", "#f48fb1"][i % 3];
+              g.beginPath();
+              g.arc(x + r * 0.2, y + r * 0.1, 2.2, 0, 7);
+              g.fill();
+            }
+          }
+        }
+
+        function paintFairway(g, rng) {
+          const f = FAIRWAY_RECT;
+          for (let x = f.x; x < f.x + f.w; x += 40) {
+            g.fillStyle = (x / 40) % 2 ? "#66c466" : "#5cb85c";
+            g.fillRect(x, f.y, 40, f.h);
+          }
+          const light = g.createRadialGradient(400, 220, 40, 400, 250, 420);
+          light.addColorStop(0, "rgba(255,255,200,.14)");
+          light.addColorStop(1, "rgba(0,40,0,.18)");
+          g.fillStyle = light;
+          g.fillRect(f.x, f.y, f.w, f.h);
+          g.fillStyle = "rgba(255,255,255,.05)";
+          for (let i = 0; i < 500; i++)
+            g.fillRect(f.x + rng() * f.w, f.y + rng() * f.h, 2, 2);
+        }
+
+        function paintGreens(g, level) {
+          const [hx, hy] = level.hole,
+            [sx, sy] = level.start;
+          for (let i = 0, r = 48; r > 14; r -= 8, i++) {
+            g.fillStyle = i % 2 ? "#78d378" : "#6ccb6c";
+            g.beginPath();
+            g.arc(hx, hy, r, 0, 7);
+            g.fill();
+          }
+          g.fillStyle = "#3f9a4b";
+          g.beginPath();
+          g.arc(sx, sy, 17, 0, 7);
+          g.fill();
+          g.strokeStyle = "rgba(255,255,255,.6)";
+          g.lineWidth = 2;
+          g.stroke();
+        }
+
+        function paintEdgeShadows(g) {
+          const shade = (x0, y0, x1, y1, rect) => {
+            const grad = g.createLinearGradient(x0, y0, x1, y1);
+            grad.addColorStop(0, "rgba(0,30,0,.35)");
+            grad.addColorStop(1, "rgba(0,30,0,0)");
+            g.fillStyle = grad;
+            g.fillRect(...rect);
+          };
+          shade(0, 60, 0, 90, [60, 60, 680, 30]);
+          shade(0, 440, 0, 410, [60, 410, 680, 30]);
+          shade(60, 0, 90, 0, [60, 60, 30, 380]);
+          shade(740, 0, 710, 0, [710, 60, 30, 380]);
+        }
+
+        // ===== render/Renderer.js =====
+
+        /** Draws a read-only "frame" snapshot. Contains zero game logic. */
+        class Renderer {
+          #ctx;
+          #background = null;
+          #backgroundLevel = null;
+          #menu = new MenuScene();
+          constructor(canvas) {
+            canvas.width = WORLD.width * RENDER_SCALE;
+            canvas.height = WORLD.height * RENDER_SCALE;
+            this.#ctx = canvas.getContext("2d");
+            this.#ctx.scale(RENDER_SCALE, RENDER_SCALE);
+          }
+
+          update(dt) {
+            this.#menu.update(dt);
+          }
+
+          draw(f) {
+            const ctx = this.#ctx;
+            if (f.inMenu) {
+              this.#menu.draw(ctx, f.t);
+              return;
+            }
+            if (f.level !== this.#backgroundLevel) {
+              this.#background = buildBackground(f.level, f.levelIndex + 1);
+              this.#backgroundLevel = f.level;
+            }
+            ctx.clearRect(0, 0, WORLD.width, WORLD.height);
+            ctx.save();
+            const s = f.effects.shake;
+            if (s > 0)
+              ctx.translate(
+                (Math.random() - 0.5) * s * 2,
+                (Math.random() - 0.5) * s * 2,
+              );
+            ctx.drawImage(this.#background, 0, 0, WORLD.width, WORLD.height);
+            const fade = clamp((f.intro - 0.25) / 0.5, 0, 1);
+            ctx.globalAlpha = fade;
+            this.#sand(f.level);
+            this.#water(f.level, f.t);
+            f.ambient.drawFlowers(ctx, f.t);
+            ctx.globalAlpha = 1;
+            this.#hole(f);
+            this.#walls(f.level, f.intro);
+            ctx.globalAlpha = fade;
+            this.#bumpers(f.level);
+            this.#movers(f.level, f.t);
+            ctx.globalAlpha = 1;
+            this.#flag(f);
+            this.#trail(f.effects.trail);
+            this.#ball(f.ball);
+            this.#aim(f);
+            this.#effects(f.effects);
+            f.ambient.drawButterflies(ctx);
+            this.#iris(f);
+            this.#banner(f);
+            this.#popups(f.effects);
+            this.#atmosphere(f.t);
+            ctx.restore();
+          }
+
+          #sand(level) {
+            const ctx = this.#ctx;
+            level.sand.forEach((r) => {
+              ctx.fillStyle = "#e8d198";
+              ctx.fillRect(...r);
+              ctx.strokeStyle = "#c9ad6a";
+              ctx.lineWidth = 3;
+              ctx.strokeRect(r[0] + 1.5, r[1] + 1.5, r[2] - 3, r[3] - 3);
+              ctx.fillStyle = "#cdb577";
+              for (let x = r[0]; x < r[0] + r[2]; x += 9)
+                for (let y = r[1]; y < r[1] + r[3]; y += 9)
+                  if (Math.sin(x * 12.9 + y * 78.2) > 0.4)
+                    ctx.fillRect(x + 3, y + 3, 2, 2);
+            });
+          }
+
+          #water(level, t) {
+            const ctx = this.#ctx;
+            level.water.forEach((r) => {
+              const grad = ctx.createLinearGradient(
+                r[0],
+                r[1],
+                r[0] + r[2],
+                r[1] + r[3],
+              );
+              grad.addColorStop(0, "#52aaf5");
+              grad.addColorStop(1, "#2870c0");
+              ctx.fillStyle = grad;
+              ctx.fillRect(...r);
+              ctx.strokeStyle = "rgba(255,255,255,.8)";
+              ctx.lineWidth = 3;
+              ctx.strokeRect(r[0] + 1.5, r[1] + 1.5, r[2] - 3, r[3] - 3);
+              ctx.strokeStyle = "rgba(255,255,255,.45)";
+              ctx.lineWidth = 1.5;
+              for (let y = r[1] + 10; y < r[1] + r[3]; y += 16) {
+                ctx.beginPath();
+                for (let x = r[0]; x <= r[0] + r[2]; x += 6) {
+                  const yy = y + Math.sin(x * 0.12 + t * 3 + y) * 2;
+                  x === r[0] ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+                }
+                ctx.stroke();
+              }
+            });
+          }
+
+          #hole({ level, t, sinking, sinkT }) {
+            const ctx = this.#ctx,
+              [hx, hy] = level.hole,
+              glow = 0.5 + 0.5 * Math.sin(t * 3);
+            ctx.fillStyle = `rgba(255,235,120,${0.12 + glow * 0.12 + (sinking ? 0.3 : 0)})`;
+            ctx.beginPath();
+            ctx.arc(
+              hx,
+              hy,
+              PHYSICS.holeRadius + 8 + glow * 3 + (sinking ? sinkT * 24 : 0),
+              0,
+              7,
+            );
+            ctx.fill();
+            ctx.fillStyle = "#2a4a2a";
+            ctx.beginPath();
+            ctx.arc(hx, hy, PHYSICS.holeRadius + 3, 0, 7);
+            ctx.fill();
+            const pit = ctx.createRadialGradient(
+              hx,
+              hy - 3,
+              1,
+              hx,
+              hy,
+              PHYSICS.holeRadius,
+            );
+            pit.addColorStop(0, "#000");
+            pit.addColorStop(1, "#222");
+            ctx.fillStyle = pit;
+            ctx.beginPath();
+            ctx.arc(hx, hy, PHYSICS.holeRadius, 0, 7);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,.35)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          /** Walls drop into place one after another at the start of a hole. */
+          #walls(level, intro) {
+            const ctx = this.#ctx;
+            level.walls.forEach((r, i) => {
+              const p = clamp((intro - i * 0.07) / 0.5, 0, 1);
+              ctx.save();
+              ctx.globalAlpha = p;
+              ctx.translate(0, (1 - easeOutBack(p)) * -36);
+              this.#woodBlock(r);
+              ctx.restore();
+            });
+          }
+          #woodBlock(r) {
+            const ctx = this.#ctx;
+            ctx.fillStyle = "rgba(0,0,0,.18)";
+            ctx.fillRect(r[0] + 5, r[1] + 8, r[2], r[3]);
+            ctx.fillStyle = "rgba(0,0,0,.28)";
+            ctx.fillRect(r[0] + 2, r[1] + 4, r[2], r[3]);
+            const grad = ctx.createLinearGradient(
+              r[0],
+              r[1],
+              r[0] + r[2],
+              r[1] + r[3],
+            );
+            grad.addColorStop(0, "#b07a40");
+            grad.addColorStop(1, "#7a4a1f");
+            ctx.fillStyle = grad;
+            ctx.fillRect(...r);
+            ctx.strokeStyle = "rgba(60,30,5,.45)";
+            ctx.lineWidth = 1;
+            const horizontal = r[2] > r[3];
+            for (let p = 36; p < (horizontal ? r[2] : r[3]); p += 36) {
+              ctx.beginPath();
+              if (horizontal) {
+                ctx.moveTo(r[0] + p, r[1]);
+                ctx.lineTo(r[0] + p, r[1] + r[3]);
+              } else {
+                ctx.moveTo(r[0], r[1] + p);
+                ctx.lineTo(r[0] + r[2], r[1] + p);
+              }
+              ctx.stroke();
+            }
+            ctx.fillStyle = "rgba(255,225,170,.4)";
+            ctx.fillRect(r[0], r[1], r[2], 2.5);
+            ctx.fillStyle = "rgba(0,0,0,.25)";
+            ctx.fillRect(r[0], r[1] + r[3] - 2.5, r[2], 2.5);
+          }
+
+          #bumpers(level) {
+            const ctx = this.#ctx;
+            level.bumpers.forEach((b) => {
+              const r = b.r * (1 + b.pulse * 0.25);
+              ctx.fillStyle = "rgba(0,0,0,.25)";
+              ctx.beginPath();
+              ctx.arc(b.x + 3, b.y + 5, r, 0, 7);
+              ctx.fill();
+              ctx.shadowColor = "#ffb300";
+              ctx.shadowBlur = b.pulse * 28;
+              ctx.fillStyle = "#ffb300";
+              ctx.beginPath();
+              ctx.arc(b.x, b.y, r, 0, 7);
+              ctx.fill();
+              ctx.strokeStyle = "#fff";
+              ctx.lineWidth = 3;
+              ctx.stroke();
+              ctx.fillStyle = "#e65100";
+              ctx.beginPath();
+              ctx.arc(b.x, b.y, r * 0.45, 0, 7);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            });
+          }
+
+          #movers(level, t) {
+            const ctx = this.#ctx;
+            ctx.lineCap = "round";
+            level.movers.forEach((m) => {
+              const s = m.segmentAt(t);
+              ctx.strokeStyle = "#c62828";
+              ctx.lineWidth = s.h * 2 + 2;
+              ctx.beginPath();
+              ctx.moveTo(s.ax, s.ay);
+              ctx.lineTo(s.bx, s.by);
+              ctx.stroke();
+              ctx.strokeStyle = "#fff";
+              ctx.lineWidth = 3;
+              ctx.setLineDash([8, 10]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              if (m.hub) {
+                ctx.fillStyle = "#333";
+                ctx.beginPath();
+                ctx.arc(m.hub.x, m.hub.y, 7, 0, 7);
+                ctx.fill();
+              }
+            });
+          }
+
+          #flag({ level, t }) {
+            const ctx = this.#ctx,
+              [hx, hy] = level.hole,
+              w1 = Math.sin(t * 5) * 2.5,
+              w2 = Math.sin(t * 5 + 1) * 2;
+            ctx.strokeStyle = "#eee";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(hx, hy - 38);
+            ctx.stroke();
+            ctx.fillStyle = "#e53935";
+            ctx.beginPath();
+            ctx.moveTo(hx, hy - 38);
+            ctx.quadraticCurveTo(hx + 10, hy - 38 + w1, hx + 22, hy - 31 + w2);
+            ctx.quadraticCurveTo(hx + 10, hy - 27 + w1, hx, hy - 24);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.beginPath();
+            ctx.arc(hx, hy - 39, 2, 0, 7);
+            ctx.fill();
+          }
+
+          #trail(trail) {
+            const ctx = this.#ctx;
+            ctx.lineCap = "round";
+            for (let i = 1; i < trail.length; i++) {
+              const a = trail[i - 1],
+                b = trail[i],
+                f = i / trail.length,
+                sp = Math.min(b.speed / BALL.maxSpeed, 1);
+              ctx.strokeStyle = `hsla(${200 - sp * 170},95%,${70 - sp * 10}%,${f * 0.6 * (0.3 + sp)})`;
+              ctx.lineWidth = BALL.radius * 2 * f * (0.5 + sp * 0.6);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+
+          #ball(ball) {
+            if (ball.scale <= 0) return;
+            const ctx = this.#ctx,
+              r = BALL.radius * ball.scale,
+              speed = ball.speed / BALL.maxSpeed,
+              lift = ball.z;
+            ctx.save();
+            ctx.fillStyle = `rgba(0,0,0,${0.3 * Math.max(0, 1 - lift / 140)})`;
+            ctx.beginPath();
+            ctx.ellipse(
+              ball.x + 2,
+              ball.y + 3,
+              r * (1 + lift / 200),
+              r * 0.7 * (1 + lift / 200),
+              0,
+              0,
+              7,
+            );
+            ctx.fill();
+            ctx.translate(0, -lift);
+            if (speed > 0.02) {
+              ctx.translate(ball.x, ball.y);
+              ctx.rotate(Math.atan2(ball.vy, ball.vx));
+              ctx.scale(1 + speed * 0.3, 1 - speed * 0.12);
+              ctx.translate(-ball.x, -ball.y);
+            }
+            const grad = ctx.createRadialGradient(
+              ball.x - 2,
+              ball.y - 2,
+              1,
+              ball.x,
+              ball.y,
+              BALL.radius,
+            );
+            grad.addColorStop(0, "#fff");
+            grad.addColorStop(1, "#cfd8dc");
+            ctx.shadowColor = "#ffcc80";
+            ctx.shadowBlur = speed * 16;
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, r, 0, 7);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          #aim({ aim, ball, t, sinking }) {
+            const ctx = this.#ctx;
+            if (!aim) {
+              if (!sinking && ball.speed === 0) this.#readyRing(ball, t);
+              return;
+            }
+            const len = 40 + aim.power * 150;
+            ctx.setLineDash([2, 8]);
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ball.x, ball.y);
+            ctx.lineTo(ball.x + aim.dx * len, ball.y + aim.dy * len);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const bx = ball.x - 30,
+              by = ball.y - 26;
+            ctx.fillStyle = "rgba(0,0,0,.45)";
+            ctx.fillRect(bx, by, 60, 8);
+            ctx.fillStyle = `hsl(${120 - aim.power * 120},85%,50%)`;
+            ctx.fillRect(bx, by, 60 * aim.power, 8);
+          }
+          #readyRing(ball, t) {
+            const ctx = this.#ctx,
+              p = (Math.sin(t * 4) + 1) / 2;
+            ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.35 * p})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, BALL.radius + 4 + p * 5, 0, 7);
+            ctx.stroke();
+          }
+
+          #effects({ ripples, parts }) {
+            const ctx = this.#ctx;
+            ripples.forEach((q) => {
+              ctx.strokeStyle = `rgba(${q.color},${Math.max(0, q.alpha) * 0.7})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(q.x, q.y, q.radius, 0, 7);
+              ctx.stroke();
+            });
+            parts.forEach((p) => {
+              ctx.globalAlpha = Math.max(0, p.life);
+              ctx.fillStyle = p.color;
+              if (p.round) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size / 2, 0, 7);
+                ctx.fill();
+              } else
+                ctx.fillRect(
+                  p.x - p.size / 2,
+                  p.y - p.size / 2,
+                  p.size,
+                  p.size,
+                );
+            });
+            ctx.globalAlpha = 1;
+          }
+
+          /** Circular reveal that opens from the tee when a hole starts. */
+          #iris({ intro, level }) {
+            if (intro >= 0.9) return;
+            const ctx = this.#ctx,
+              radius =
+                easeOutCubic(intro / 0.9) *
+                Math.hypot(WORLD.width, WORLD.height);
+            ctx.fillStyle = "rgba(10,30,18,.94)";
+            ctx.beginPath();
+            ctx.rect(0, 0, WORLD.width, WORLD.height);
+            ctx.arc(
+              level.start[0],
+              level.start[1],
+              Math.max(1, radius),
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill("evenodd");
+          }
+
+          /** Hole title slides in from the left, holds, then slides out to the right. */
+          #banner({ banner, level, levelIndex, intro }) {
+            if (banner <= 0 || intro < 0.5) return;
+            const ctx = this.#ctx,
+              age = BANNER_TIME - banner,
+              slide = 0.45;
+            const x =
+              age < slide
+                ? -(1 - easeOutCubic(age / slide)) * WORLD.width
+                : banner < slide
+                  ? easeOutCubic(1 - banner / slide) * WORLD.width
+                  : 0;
+            ctx.save();
+            ctx.translate(x, 0);
+            ctx.textAlign = "center";
+            ctx.fillStyle = "rgba(0,0,0,.55)";
+            ctx.fillRect(0, 200, WORLD.width, 90);
+            ctx.fillStyle = "#ffd54f";
+            ctx.fillRect(0, 200, WORLD.width, 3);
+            ctx.fillRect(0, 287, WORLD.width, 3);
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 34px system-ui,sans-serif";
+            ctx.fillText(
+              `Hole ${levelIndex + 1}: ${level.name}`,
+              WORLD.width / 2,
+              245,
+            );
+            ctx.font = "18px system-ui,sans-serif";
+            ctx.fillText(`Par ${level.par}`, WORLD.width / 2, 274);
+            ctx.restore();
+          }
+
+          #popups({ popups }) {
+            const ctx = this.#ctx;
+            ctx.textAlign = "center";
+            ctx.font = "bold 30px system-ui,sans-serif";
+            ctx.lineWidth = 5;
+            popups.forEach((p) => {
+              const x = clamp(p.x, 90, WORLD.width - 90),
+                y = p.y - (p.duration - p.time) * 28;
+              ctx.globalAlpha = Math.min(1, p.time * 2);
+              ctx.strokeStyle = "rgba(0,0,0,.6)";
+              ctx.strokeText(p.text, x, y);
+              ctx.fillStyle = p.color;
+              ctx.fillText(p.text, x, y);
+            });
+            ctx.globalAlpha = 1;
+          }
+
+          #atmosphere(t) {
+            const ctx = this.#ctx,
+              { width: w, height: h } = WORLD;
+            for (let i = 0; i < 16; i++) {
+              const x = (i * 97 + t * (8 + (i % 5) * 4)) % w,
+                y = (i * 53 + Math.sin(t * 0.8 + i) * 24 + i * 11) % h;
+              ctx.fillStyle = `rgba(255,255,200,${0.12 + 0.1 * Math.sin(t * 2 + i)})`;
+              ctx.beginPath();
+              ctx.arc(x, y, 1.5 + (i % 3), 0, 7);
+              ctx.fill();
+            }
+            const vignette = ctx.createRadialGradient(
+              w / 2,
+              h / 2,
+              h * 0.45,
+              w / 2,
+              h / 2,
+              w * 0.62,
+            );
+            vignette.addColorStop(0, "rgba(0,0,0,0)");
+            vignette.addColorStop(1, "rgba(0,0,0,.35)");
+            ctx.fillStyle = vignette;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+
+        // ===== ui/views.js =====
+        /** Pure HTML templates: data in, string out. Buttons use data-action (handled centrally). */
+        const menuView = ({ best, muted }) => `
+  <h1 class="logo">⛳ Fairway</h1><p class="tag">Mini Golf · 3 handcrafted holes</p>
+  ${best ? `<p class="best">🏆 Best round: ${best} strokes</p>` : ""}
+  <div class="stack">
+    <button data-action="play">▶ Play</button>
+    <button class="alt" data-action="levels">Select hole</button>
+    <button class="alt" data-action="howto">How to play</button>
+    <button class="alt" data-action="sound">Sound: ${muted ? "off" : "on"}</button>
+  </div>`;
+
+        const howToView = () => `
+  <h2>How to play</h2>
+  <ol class="rules">
+    <li><b>Mouse / touch:</b> press and drag backwards like a slingshot, release to putt.</li>
+    <li><b>Controller:</b> left stick aims, hold <b>A</b> (or RT) to charge, release to putt. LB/RB fine-tune, B cancels.</li>
+    <li>Sand slows the ball. Water costs +1 stroke.</li>
+    <li>Bumpers kick the ball back. Time your shot past moving blades.</li>
+    <li><b>R</b> / Y restarts a hole. Start / Menu button returns here.</li>
+  </ol>
+  <button data-action="menu">← Back</button>`;
+
+        const levelSelectView = (defs) => `
+  <h2>Select hole</h2>
+  <div class="stack">${defs.map((d, i) => `<button data-action="level" data-level="${i}">${i + 1} · ${d.name}<small>Par ${d.par}</small></button>`).join("")}
+  <button class="alt" data-action="menu">← Back</button></div>`;
+
+        const holeCompleteView = ({ label, strokes, par }) => `
+  <h2>${label}</h2><p>${strokes} stroke${strokes > 1 ? "s" : ""} (par ${par})</p>
+  <button data-action="next">Next hole →</button>`;
+
+        function scorecardView({ defs, scores, total, newBest }) {
+          const par = defs.reduce(
+              (sum, d, i) => sum + (scores[i] !== null ? d.par : 0),
+              0,
+            ),
+            diff = total - par;
+          const rows = defs
+            .map(
+              (d, i) =>
+                `<tr><td>${i + 1}. ${d.name}</td><td>${d.par}</td><td><b>${scores[i] ?? "–"}</b></td></tr>`,
+            )
+            .join("");
+          return `<h2>Round complete!</h2>${newBest ? '<p class="best">🏆 New best round!</p>' : ""}
+    <table><tr><th align="left">Hole</th><th>Par</th><th>Score</th></tr>${rows}
+    <tr><td><b>Total</b></td><td>${par}</td><td><b>${total}</b> (${diff > 0 ? "+" : ""}${diff})</td></tr></table>
+    <div class="stack"><button data-action="play">Play again</button><button class="alt" data-action="menu">Main menu</button></div>`;
+        }
+
+        // ===== ui/Overlay.js =====
+        /** Shows/hides screens. Variants: "menu" (floating title screen), "sub" (card on the menu scene), "dialog" (card over the course). */
+        class Overlay {
+          constructor(root, card) {
+            this.root = root;
+            this.card = card;
+          }
+          get isOpen() {
+            return this.root.style.display === "flex";
+          }
+          show(html, variant = "dialog") {
+            this.card.innerHTML = html;
+            this.root.dataset.variant = variant;
+            this.root.style.display = "flex";
+            document.body.dataset.screen =
+              variant === "dialog" ? "game" : "menu";
+            this.card.style.animation = "none";
+            void this.card.offsetWidth;
+            this.card.style.animation = "";
+          }
+          hide() {
+            this.root.style.display = "none";
+            document.body.dataset.screen = "game";
+          }
+        }
+
+        // ===== ui/Hud.js =====
+        /** Updates the scoreboard DOM in response to events. */
+        class Hud {
+          #last = 0;
+          constructor(bus) {
+            const $ = (id) => document.getElementById(id);
+            this.el = {
+              hole: $("hud-hole"),
+              par: $("hud-par"),
+              strokes: $("hud-strokes"),
+              total: $("hud-total"),
+              sound: $("hud-sound"),
+            };
+            bus.on("hud:update", (s) => this.#render(s));
+            bus.on("audio:muted", (m) => {
+              this.el.sound.textContent = `Sound: ${m ? "off" : "on"}`;
+            });
+          }
+          #render({ hole, par, strokes, total }) {
+            this.el.hole.textContent = hole;
+            this.el.par.textContent = par;
+            this.el.total.textContent = total;
+            this.el.strokes.textContent = strokes;
+            if (strokes > this.#last) {
+              this.el.strokes.classList.remove("bump");
+              void this.el.strokes.offsetWidth;
+              this.el.strokes.classList.add("bump");
+            }
+            this.#last = strokes;
+          }
+        }
+
+        // ===== ui/Toast.js =====
+        /** Small transient message (e.g. "Controller connected"). */
+        class Toast {
+          #timer = null;
+          constructor(bus) {
+            this.el = document.getElementById("toast");
+            bus.on("toast", (message) => {
+              this.el.textContent = message;
+              this.el.classList.add("show");
+              clearTimeout(this.#timer);
+              this.#timer = setTimeout(
+                () => this.el.classList.remove("show"),
+                2500,
+              );
+            });
+          }
+        }
+
+        // ===== game/Game.js =====
+
+        /**
+         * Orchestrator. Receives all collaborators through its constructor (dependency injection) and runs a
+         * state machine: menu -> intro -> aim -> roll -> (splash | sink -> complete). Exposes a read-only frame.
+         */
+        class Game {
+          t = 0;
+          banner = 0;
+          sinkT = 0;
+          introT = 0;
+          #landed = false;
+          #spiral = { angle: 0, radius: 0 };
+
+          constructor({
+            bus,
+            levelDefs,
+            physics,
+            aim,
+            effects,
+            overlay,
+            store,
+            audio,
+          }) {
+            Object.assign(this, {
+              bus,
+              levelDefs,
+              physics,
+              aim,
+              effects,
+              overlay,
+              store,
+              audio,
+            });
+            this.ball = new Ball();
+            this.session = new Session(levelDefs.length);
+            this.levelIndex = 0;
+            this.sm = new StateMachine(this.#createStates());
+            this.#bindEvents();
+            this.#loadLevel(0);
+            this.sm.go("menu");
+          }
+
+          update(dt) {
+            this.sm.update(dt);
+            this.t += dt;
+            this.banner = Math.max(0, this.banner - dt);
+            this.ambient.update(dt);
+            this.effects.update(dt, this.ball, this.sm.is("roll"));
+          }
+
+          /** Read-only snapshot consumed by the renderer. */
+          get frame() {
+            return {
+              level: this.level,
+              levelIndex: this.levelIndex,
+              ball: this.ball,
+              t: this.t,
+              aim: this.aim.current,
+              effects: this.effects,
+              ambient: this.ambient,
+              banner: this.banner,
+              intro: this.introT,
+              sinkT: this.sinkT,
+              sinking: this.sm.is("sink"),
+              inMenu: this.sm.is("menu"),
+            };
+          }
+
+          #createStates() {
+            return {
+              menu: {
+                enter: () => {
+                  this.#lockAim();
+                  this.overlay.show(
+                    menuView({
+                      best: this.store.best(),
+                      muted: this.audio.muted,
+                    }),
+                    "menu",
+                  );
+                },
+              },
+              intro: {
+                enter: () => this.#beginIntro(),
+                update: (dt) => this.#animateIntro(dt),
+              },
+              aim: {
+                enter: () => {
+                  this.aim.enabled = true;
+                  this.overlay.hide();
+                },
+              },
+              roll: {
+                enter: () => this.#lockAim(),
+                update: (dt) => this.#rollPhysics(dt),
+              },
+              splash: {
+                enter: () => this.#beginSplash(),
+                update: (dt) => this.#animateSplash(dt),
+              },
+              sink: {
+                enter: () => this.#beginSink(),
+                update: (dt) => this.#animateSink(dt),
+              },
+              complete: { enter: () => this.#showResult() },
+            };
+          }
+
+          #lockAim() {
+            this.aim.enabled = false;
+            this.aim.cancel();
+          }
+
+          #bindEvents() {
+            const on = (event, fn) => this.bus.on(event, fn);
+            on("ui:play", () => this.#startRound(0));
+            on("ui:level", ({ level }) => this.#startRound(Number(level)));
+            on("ui:next", () => this.#startHole(this.levelIndex + 1));
+            on(
+              "ui:restart",
+              () =>
+                this.sm.is("aim", "roll") && this.#startHole(this.levelIndex),
+            );
+            on("ui:menu", () => this.sm.go("menu"));
+            on("ui:levels", () =>
+              this.overlay.show(levelSelectView(this.levelDefs), "sub"),
+            );
+            on("ui:howto", () => this.overlay.show(howToView(), "sub"));
+            on("ui:sound", () => {
+              this.audio.toggle();
+              if (this.sm.is("menu")) this.sm.go("menu");
+            });
+            on("aim:shoot", (shot) => this.#onShoot(shot));
+          }
+
+          #startRound(index) {
+            this.session.reset();
+            this.#startHole(index);
+          }
+          #startHole(index) {
+            this.session.startHole();
+            this.#loadLevel(index);
+            this.sm.go("intro");
+          }
+
+          #loadLevel(index) {
+            this.levelIndex = index;
+            this.level = new Level(this.levelDefs[index]);
+            this.ambient = new Ambient(this.level, index + 1);
+            this.ball.reset(...this.level.start);
+            this.t = 0;
+            this.banner = BANNER_TIME;
+            this.introT = 0;
+            this.bus.emit("level:loaded", { index });
+            this.#syncHud();
+          }
+
+          // ---- intro: course builds itself, ball drops from above ----
+          #beginIntro() {
+            this.#lockAim();
+            this.overlay.hide();
+            this.introT = 0;
+            this.#landed = false;
+            this.ball.scale = 0;
+            this.bus.emit("level:started", { index: this.levelIndex });
+          }
+          #animateIntro(dt) {
+            this.introT += dt;
+            const ball = this.ball,
+              k = (this.introT - INTRO.dropStart) / INTRO.dropTime;
+            if (k >= 0) {
+              ball.scale = 1;
+              ball.z =
+                k < 1
+                  ? INTRO.dropHeight * (1 - k * k)
+                  : k < 1.35
+                    ? 14 * Math.sin((Math.PI * (k - 1)) / 0.35)
+                    : 0;
+              if (k >= 1 && !this.#landed) {
+                this.#landed = true;
+                this.bus.emit("ball:land", { x: ball.x, y: ball.y });
+              }
+            }
+            if (this.introT >= INTRO.total) {
+              ball.z = 0;
+              this.sm.go("aim");
+            }
+          }
+
+          #onShoot({ dx, dy, power }) {
+            if (!this.sm.is("aim")) return;
+            this.bus.emit("ball:shot", {
+              x: this.ball.x,
+              y: this.ball.y,
+              dx,
+              dy,
+              power,
+            });
+            this.ball.launch(dx, dy, power);
+            this.session.addStroke();
+            this.#syncHud();
+            this.sm.go("roll");
+          }
+
+          #rollPhysics(dt) {
+            const steps = Math.max(1, Math.round(dt / PHYSICS.step));
+            for (let i = 0; i < steps && this.sm.is("roll"); i++) {
+              const outcome = this.physics.step(
+                this.ball,
+                this.level,
+                this.t + i * PHYSICS.step,
+              );
+              if (outcome === "water") this.sm.go("splash");
+              else if (outcome === "sunk") this.sm.go("sink");
+              else if (outcome === "stopped") {
+                this.ball.stop();
+                this.sm.go("aim");
+              }
+            }
+          }
+
+          // ---- splash: ball sinks into the water, then reappears at its last safe spot ----
+          #beginSplash() {
+            this.ball.stop();
+            this.sinkT = 0;
+            this.bus.emit("ball:water", { x: this.ball.x, y: this.ball.y });
+            this.session.addStroke();
+            this.#syncHud();
+          }
+          #animateSplash(dt) {
+            this.sinkT += dt;
+            this.ball.scale = Math.max(
+              0,
+              1 - this.sinkT / SPLASH_ANIM.sinkTime,
+            );
+            if (this.sinkT < SPLASH_ANIM.totalTime) return;
+            this.ball.returnToLastSafe();
+            this.ball.scale = 1;
+            this.bus.emit("ball:respawn", { x: this.ball.x, y: this.ball.y });
+            this.sm.go("aim");
+          }
+
+          // ---- sink: ball spirals into the cup ----
+          #beginSink() {
+            const [hx, hy] = this.level.hole;
+            this.sinkT = 0;
+            this.#spiral = {
+              angle: Math.atan2(this.ball.y - hy, this.ball.x - hx),
+              radius: Math.max(distance(this.ball.x, this.ball.y, hx, hy), 3),
+            };
+            this.bus.emit("ball:sink", {
+              x: hx,
+              y: hy,
+              text: describeStrokes(this.session.strokes, this.level.par),
+            });
+          }
+          #animateSink(dt) {
+            this.sinkT += dt;
+            const p = Math.min(1, this.sinkT / SINK_ANIM.spinTime),
+              a = this.#spiral.angle + this.sinkT * SINK_ANIM.spinSpeed;
+            const r = this.#spiral.radius * (1 - p) * (1 - p);
+            this.ball.x = this.level.hole[0] + Math.cos(a) * r;
+            this.ball.y = this.level.hole[1] + Math.sin(a) * r;
+            this.ball.scale = 1 - p * p;
+            if (this.sinkT > SINK_ANIM.totalTime) this.sm.go("complete");
+          }
+
+          #showResult() {
+            const { session, level, levelDefs } = this;
+            session.finishHole(this.levelIndex);
+            if (this.levelIndex < levelDefs.length - 1) {
+              const label = describeStrokes(session.strokes, level.par);
+              this.overlay.show(
+                holeCompleteView({
+                  label,
+                  strokes: session.strokes,
+                  par: level.par,
+                }),
+              );
+              return;
+            }
+            const newBest =
+              session.isComplete && this.store.submit(session.total);
+            this.bus.emit("round:complete", { total: session.total, newBest });
+            this.overlay.show(
+              scorecardView({
+                defs: levelDefs,
+                scores: session.scores,
+                total: session.total,
+                newBest,
+              }),
+            );
+          }
+
+          #syncHud() {
+            const { session, level, levelIndex, levelDefs } = this;
+            this.bus.emit("hud:update", {
+              hole: `Hole ${levelIndex + 1}/${levelDefs.length} · ${level.name}`,
+              par: level.par,
+              strokes: session.strokes,
+              total: session.runningTotal(levelIndex),
+            });
+          }
+        }
+
+        // ===== main.js =====
+
+        // Composition root: the only place where concrete classes are wired together.
+        const bus = new EventBus();
+        const canvas = document.getElementById("game");
+        const overlay = new Overlay(
+          document.getElementById("overlay"),
+          document.getElementById("card"),
+        );
+        const aim = new AimController(canvas, bus);
+
+        new Hud(bus);
+        new Toast(bus);
+        new MusicPlayer(bus);
+        const game = new Game({
+          bus,
+          levelDefs: LEVEL_DEFS,
+          overlay,
+          aim,
+          physics: new Physics(bus),
+          effects: new Effects(bus),
+          audio: new SoundEngine(bus),
+          store: new ScoreStore(),
+        });
+        const pad = new GamepadController({ aim, bus, overlay });
+        const renderer = new Renderer(canvas);
+
+        // Central UI delegation: any [data-action] element becomes a "ui:<action>" event.
+        document.addEventListener("click", (e) => {
+          const el = e.target.closest("[data-action]");
+          if (!el) return;
+          bus.emit("ui:click");
+          bus.emit(`ui:${el.dataset.action}`, { ...el.dataset });
+        });
+        addEventListener("keydown", (e) => {
+          if (e.key.toLowerCase() === "r") bus.emit("ui:restart");
+        });
+
+        new Loop(
+          (dt) => {
+            pad.update(dt, game.frame);
+            game.update(dt);
+            renderer.update(dt);
+          },
+          () => renderer.draw(game.frame),
+        ).start();
+      })();
+    </script>
+  </body>
+</html>
