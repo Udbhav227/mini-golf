@@ -5,46 +5,34 @@ import { AUDIO } from "../config.js";
 export class MusicPlayer {
   #audio;
   #fade = null;
-  #started = false;
-  #muted = false;
+  #unlocked = false;
+  #enabled = true;
   constructor(bus) {
     this.#audio = new Audio(AUDIO.bgmSrc);
     Object.assign(this.#audio, { loop: true, volume: 0, preload: "auto" });
     this.#audio.addEventListener("error", () => {
       this.#audio = null;
     });
-    bus.on("audio:muted", (muted) => this.#setMuted(muted));
-    const start = () => this.#start();
-    ["pointerdown", "keydown"].forEach((type) =>
-      addEventListener(type, start, { once: true }),
-    );
-    document.addEventListener("visibilitychange", () => this.#onVisibility());
+    bus.on("audio:bgm", (enabled) => {
+      this.#enabled = enabled;
+      this.#sync();
+    });
+    const unlock = () => {
+      this.#unlocked = true;
+      this.#sync();
+    };
+    addEventListener("click", unlock, { once: true });
+    addEventListener("keydown", unlock, { once: true });
+    document.addEventListener("visibilitychange", () => this.#sync());
   }
-  #start() {
-    if (!this.#audio || this.#started || this.#muted) return;
-    this.#audio
-      .play()
-      .then(() => {
-        this.#started = true;
-        this.#fadeTo(AUDIO.bgmVolume);
-      })
-      .catch(() => {});
-  }
-  #setMuted(muted) {
-    this.#muted = muted;
-    if (!this.#audio) return;
-    if (muted) this.#fadeTo(0, () => this.#audio?.pause());
-    else if (this.#started)
-      this.#audio
-        .play()
-        .then(() => this.#fadeTo(AUDIO.bgmVolume))
-        .catch(() => {});
-    else this.#start();
-  }
-  #onVisibility() {
-    if (!this.#audio || !this.#started || this.#muted) return;
-    if (document.hidden) this.#audio.pause();
-    else this.#audio.play().catch(() => {});
+  #sync() {
+    if (!this.#audio || !this.#unlocked) return;
+    clearInterval(this.#fade);
+    if (document.hidden) return this.#audio.pause();
+    if (!this.#enabled) return this.#fadeTo(0, () => this.#audio?.pause());
+    this.#audio.play().then(() => {
+      if (this.#enabled && !document.hidden) this.#fadeTo(AUDIO.bgmVolume);
+    }).catch(() => {});
   }
   #fadeTo(target, done) {
     clearInterval(this.#fade);

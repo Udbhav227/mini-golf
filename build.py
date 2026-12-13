@@ -1,19 +1,42 @@
-"""Bundles the ES-module source into ONE self-contained HTML file (dist/minigolf.html)."""
-import pathlib, re
-root = pathlib.Path(__file__).parent
-order = ["config.js","core/math.js","core/EventBus.js","core/StateMachine.js","core/Loop.js","levels.js",
- "game/movers.js","game/Level.js","game/Ball.js","game/Session.js","game/ScoreStore.js","systems/Physics.js",
- "systems/AimController.js","systems/GamepadController.js","systems/SoundEngine.js","systems/MusicPlayer.js","systems/Effects.js","render/Ambient.js","render/MenuScene.js","render/Background.js",
- "render/Renderer.js","ui/views.js","ui/Overlay.js","ui/Hud.js","ui/Toast.js","game/Game.js","main.js"]
-js = ""
-for name in order:
-    src = (root / "js" / name).read_text()
-    src = re.sub(r"^import .*;\s*$", "", src, flags=re.M)
-    src = re.sub(r"^export\s+", "", src, flags=re.M)
-    js += f"// ===== {name} =====\n{src}\n"
-html = (root / "index.html").read_text()
-html = html.replace('<link rel="stylesheet" href="css/style.css">', "<style>\n" + (root / "css/style.css").read_text() + "</style>")
-html = html.replace('<script type="module" src="js/main.js"></script>', "<script>\n(() => {\n" + js + "})();\n</script>")
-(root / "dist").mkdir(exist_ok=True)
-(root / "dist" / "minigolf.html").write_text(html)
-print("bundled", len(html), "bytes")
+"""Build the offline edition from the same sources and assets as index.html."""
+import base64
+import re
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+modules = {}
+imports = re.compile(r'^import\s+[^;]+?\s+from\s+"([^"]+)";\s*', re.MULTILINE)
+
+
+def bundle(path):
+    """Load the game's named imports once, before their dependents."""
+    path = path.resolve()
+    if path in modules:
+        return
+    src = path.read_text(encoding="utf-8")
+    for name in imports.findall(src):
+        bundle(path.parent / name)
+    src = re.sub(r"^export\s+", "", imports.sub("", src), flags=re.MULTILINE)
+    modules[path] = f"// ===== {path.relative_to(root).as_posix()} =====\n{src}\n"
+
+
+def inline(match):
+    name = match[1]
+    path = root / (name if name.startswith("assets/") else "assets/audio/sfx/" + name)
+    mime = {".svg": "image/svg+xml", ".ttf": "font/ttf", ".mp3": "audio/mpeg", ".webp": "image/webp"}
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f'"data:{mime[path.suffix]};base64,{data}"'
+
+
+bundle(root / "js/main.js")
+js = "".join(modules.values())
+css = (root / "css/style.css").read_text(encoding="utf-8")
+html = (root / "index.html").read_text(encoding="utf-8")
+html = html.replace('<link rel="stylesheet" href="css/style.css" />', f"<style>\n{css}</style>")
+html = html.replace('<script type="module" src="js/main.js"></script>',
+                    "<script>\n(() => {\n" + js + "})();\n</script>")
+html = re.sub(r'"(?:\.\./)?((?:assets/[^"]+\.(?:svg|ttf|webp|mp3))|\w+\.mp3)"', inline, html)
+target = root / "dist/minigolf.html"
+target.parent.mkdir(exist_ok=True)
+target.write_bytes(html.encode("utf-8"))
+print("bundled", target.stat().st_size, "bytes")

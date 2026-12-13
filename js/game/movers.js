@@ -1,5 +1,5 @@
 /** Strategy pattern: every mover exposes segmentAt(t); physics never cares which kind it is. */
-export class SpinningBlade {
+class SpinningBlade {
   constructor({ x, y, len, w }) {
     Object.assign(this, { x, y, len, w });
     this.hub = { x, y };
@@ -23,7 +23,7 @@ export class SpinningBlade {
   }
 }
 
-export class SlidingBarrier {
+class SlidingBarrier {
   constructor({ x, cy, amp, len, sp }) {
     Object.assign(this, { x, cy, amp, len, sp });
     this.hub = null;

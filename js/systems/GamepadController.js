@@ -35,7 +35,7 @@ export class GamepadController {
   constructor({ aim, bus, overlay }) {
     Object.assign(this, { aim, bus, overlay });
     addEventListener("gamepadconnected", (e) =>
-      bus.emit("toast", `🎮 ${e.gamepad.id.split("(")[0].trim()} connected`),
+      bus.emit("toast", `${e.gamepad.id.split("(")[0].trim()} connected`),
     );
     addEventListener("gamepaddisconnected", () =>
       bus.emit("toast", "Controller disconnected"),
@@ -65,7 +65,7 @@ export class GamepadController {
 
     if (edge(PAD.START)) this.bus.emit("ui:menu");
     if (edge(PAD.Y)) this.bus.emit("ui:restart");
-    if (this.overlay.isOpen) this.#navigateMenu(edge, sy, pressed);
+    if (this.overlay.isOpen) this.#navigateMenu(edge, sy);
     else this.#aim(dt, frame, edge, pressed, sx, sy);
 
     pad.buttons.forEach((b, i) => {
@@ -86,7 +86,9 @@ export class GamepadController {
         frame.level.hole[0] - frame.ball.x,
       );
     }
-    if (Math.hypot(sx, sy) > GAMEPAD.deadzone) this.#angle = Math.atan2(sy, sx);
+    if (Math.hypot(sx, sy) > GAMEPAD.deadzone) {
+      this.#angle = this.aim.vertical ? Math.atan2(sx, -sy) : Math.atan2(sy, sx);
+    }
     const turn =
       (pressed(PAD.RIGHT) || pressed(PAD.RB) ? 1 : 0) -
       (pressed(PAD.LEFT) || pressed(PAD.LB) ? 1 : 0);
@@ -113,8 +115,11 @@ export class GamepadController {
     }
   }
 
-  #navigateMenu(edge, sy, pressed) {
+  #navigateMenu(edge, sy) {
     const buttons = [...this.overlay.card.querySelectorAll("button")];
+    const audio = this.overlay.hud.querySelectorAll("[aria-pressed]");
+    if (this.overlay.root.dataset.variant === "menu") buttons.push(...audio);
+    else audio.forEach((b) => b.classList.remove("pad-focus"));
     if (!buttons.length) return;
     if (this.#menuRef !== buttons[0]) {
       this.#menuRef = buttons[0];

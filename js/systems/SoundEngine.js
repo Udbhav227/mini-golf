@@ -2,12 +2,19 @@ import { AUDIO } from "../config.js";
 
 /** Listens to gameplay events. Plays your sound file if provided (AUDIO.useSfxFiles), else a synthesised fallback. */
 export class SoundEngine {
-  muted = false;
+  #muted = false;
+  #playing = new Set();
   #ctx = null;
   #files = {};
   #last = {};
   constructor(bus) {
-    this.bus = bus;
+    bus.on("audio:sfx", (enabled) => {
+      this.#muted = !enabled;
+      if (!enabled) {
+        this.#playing.forEach((sound) => sound.pause());
+        this.#playing.clear();
+      }
+    });
     if (AUDIO.useSfxFiles) this.#preload();
     const on = (event, name, synth, throttleMs = 0) =>
       bus.on(event, (e) => {
@@ -36,14 +43,10 @@ export class SoundEngine {
       ),
     );
   }
-  toggle() {
-    this.muted = !this.muted;
-    this.bus.emit("audio:muted", this.muted);
-  }
 
   #preload() {
     for (const [name, file] of Object.entries(AUDIO.sfxFiles)) {
-      const audio = new Audio(AUDIO.sfxDir + file);
+      const audio = new Audio(file.startsWith("data:") ? file : AUDIO.sfxDir + file);
       audio.preload = "auto";
       audio.addEventListener("error", () => {
         this.#files[name] = null;
@@ -52,12 +55,15 @@ export class SoundEngine {
     }
   }
   #play(name, synth) {
-    if (this.muted) return;
+    if (this.#muted) return;
     const file = this.#files[name];
     if (file && file.readyState >= 2) {
       const clone = file.cloneNode();
       clone.volume = AUDIO.sfxVolume;
-      clone.play().catch(() => {});
+      this.#playing.add(clone);
+      const release = () => this.#playing.delete(clone);
+      clone.addEventListener("ended", release, { once: true });
+      clone.play().catch(release);
     } else synth();
   }
   #throttle(key, ms) {
@@ -75,6 +81,7 @@ export class SoundEngine {
   }
 
   #tone(freq, duration, type = "sine", volume = 0.12) {
+    if (this.#muted) return;
     const ctx = this.#context();
     if (!ctx) return;
     const osc = ctx.createOscillator(),

@@ -31,38 +31,19 @@ export class Game {
   #landed = false;
   #spiral = { angle: 0, radius: 0 };
 
-  constructor({
-    bus,
-    levelDefs,
-    physics,
-    aim,
-    effects,
-    overlay,
-    store,
-    audio,
-  }) {
-    Object.assign(this, {
-      bus,
-      levelDefs,
-      physics,
-      aim,
-      effects,
-      overlay,
-      store,
-      audio,
-    });
+  constructor({ bus, levelDefs, physics, aim, effects, overlay, store }) {
+    Object.assign(this, { bus, levelDefs, physics, aim, effects, overlay, store });
     this.ball = new Ball();
     this.session = new Session(levelDefs.length);
-    this.levelIndex = 0;
     this.sm = new StateMachine(this.#createStates());
     this.#bindEvents();
-    this.#loadLevel(0);
     this.sm.go("menu");
   }
 
   update(dt) {
     this.sm.update(dt);
     this.t += dt;
+    if (this.sm.is("menu")) return;
     this.banner = Math.max(0, this.banner - dt);
     this.ambient.update(dt);
     this.effects.update(dt, this.ball, this.sm.is("roll"));
@@ -70,7 +51,9 @@ export class Game {
 
   /** Read-only snapshot consumed by the renderer. */
   get frame() {
+    if (this.sm.is("menu")) return { inMenu: true, t: this.t };
     return {
+      inMenu: false,
       level: this.level,
       levelIndex: this.levelIndex,
       ball: this.ball,
@@ -82,7 +65,6 @@ export class Game {
       intro: this.introT,
       sinkT: this.sinkT,
       sinking: this.sm.is("sink"),
-      inMenu: this.sm.is("menu"),
     };
   }
 
@@ -91,10 +73,7 @@ export class Game {
       menu: {
         enter: () => {
           this.#lockAim();
-          this.overlay.show(
-            menuView({ best: this.store.best(), muted: this.audio.muted }),
-            "menu",
-          );
+          this.overlay.show(menuView({ best: this.store.best() }), "menu");
         },
       },
       intro: {
@@ -142,10 +121,6 @@ export class Game {
       this.overlay.show(levelSelectView(this.levelDefs), "sub"),
     );
     on("ui:howto", () => this.overlay.show(howToView(), "sub"));
-    on("ui:sound", () => {
-      this.audio.toggle();
-      if (this.sm.is("menu")) this.sm.go("menu");
-    });
     on("aim:shoot", (shot) => this.#onShoot(shot));
   }
 
@@ -155,20 +130,14 @@ export class Game {
   }
   #startHole(index) {
     this.session.startHole();
-    this.#loadLevel(index);
-    this.sm.go("intro");
-  }
-
-  #loadLevel(index) {
     this.levelIndex = index;
     this.level = new Level(this.levelDefs[index]);
     this.ambient = new Ambient(this.level, index + 1);
     this.ball.reset(...this.level.start);
     this.t = 0;
     this.banner = BANNER_TIME;
-    this.introT = 0;
-    this.bus.emit("level:loaded", { index });
     this.#syncHud();
+    this.sm.go("intro");
   }
 
   // ---- intro: course builds itself, ball drops from above ----
@@ -178,7 +147,7 @@ export class Game {
     this.introT = 0;
     this.#landed = false;
     this.ball.scale = 0;
-    this.bus.emit("level:started", { index: this.levelIndex });
+    this.bus.emit("level:started");
   }
   #animateIntro(dt) {
     this.introT += dt;
@@ -284,12 +253,15 @@ export class Game {
     if (this.levelIndex < levelDefs.length - 1) {
       const label = describeStrokes(session.strokes, level.par);
       this.overlay.show(
-        holeCompleteView({ label, strokes: session.strokes, par: level.par }),
+        holeCompleteView({
+          label, strokes: session.strokes, par: level.par,
+          index: this.levelIndex, name: level.name, total: session.total,
+        }),
       );
       return;
     }
     const newBest = session.isComplete && this.store.submit(session.total);
-    this.bus.emit("round:complete", { total: session.total, newBest });
+    this.bus.emit("round:complete");
     this.overlay.show(
       scorecardView({
         defs: levelDefs,
@@ -303,7 +275,9 @@ export class Game {
   #syncHud() {
     const { session, level, levelIndex, levelDefs } = this;
     this.bus.emit("hud:update", {
-      hole: `Hole ${levelIndex + 1}/${levelDefs.length} · ${level.name}`,
+      index: levelIndex,
+      count: levelDefs.length,
+      name: level.name,
       par: level.par,
       strokes: session.strokes,
       total: session.runningTotal(levelIndex),

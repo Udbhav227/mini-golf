@@ -1,6 +1,6 @@
 import { STORAGE_KEY } from "../config.js";
 
-/** Repository pattern: the rest of the game never touches localStorage directly. */
+/** Persist the best full-round score when browser storage is available. */
 export class ScoreStore {
   best() {
     try {

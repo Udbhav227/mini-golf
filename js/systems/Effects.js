@@ -12,7 +12,7 @@ export class Effects {
   shake = 0;
   #pulsing = new Set();
   constructor(bus) {
-    bus.on("level:loaded", () => this.reset());
+    bus.on("level:started", () => this.reset());
     bus.on("ball:shot", (e) => {
       this.#burst(e.x, e.y, -e.dx, -e.dy, 8, ["#fff", "#c8e6c9"], 90);
       this.#ring(e.x, e.y, "255,255,255", 70);
@@ -125,7 +125,8 @@ export class Effects {
     this.popups.push({
       text: "Splash! +1",
       x,
-      y: y - 24,
+      y,
+      offset: 24,
       time: 1.2,
       duration: 1.2,
       color: "#8fd3ff",
@@ -140,7 +141,8 @@ export class Effects {
     this.popups.push({
       text,
       x,
-      y: y - 50,
+      y,
+      offset: 50,
       time: 1.4,
       duration: 1.4,
       color: "#ffd54f",

@@ -1,4 +1,4 @@
-/** State pattern: each state owns its enter/update/exit behaviour. */
+/** Each game state owns its entry and per-frame behaviour. */
 export class StateMachine {
   #states;
   #current = null;
@@ -6,11 +6,10 @@ export class StateMachine {
   constructor(states) {
     this.#states = states;
   }
-  go(name, data) {
-    this.#current?.exit?.();
+  go(name) {
     this.name = name;
     this.#current = this.#states[name];
-    this.#current.enter?.(data);
+    this.#current.enter?.();
   }
   update(dt) {
     this.#current?.update?.(dt);

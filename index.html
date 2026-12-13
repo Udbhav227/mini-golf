@@ -2,37 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Fairway Mini Golf</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Play three holes of Mini Golf. Drag back and release to putt past water, sand, bumpers and a windmill." />
+    <title>Mini Golf</title>
     <link rel="icon" type="image/svg+xml" href="assets/audio/golf.svg" />
-    <meta
-      name="claude:search"
-      content="A top-down mini golf game with three hand-built holes, a start menu, butterflies and flowers on the course. Drag backwards and release to putt past water, sand, bumpers, a windmill and a sliding barrier. Cartoon golf course look, similar to classic arcade mini golf."
-    />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
     <link rel="stylesheet" href="css/style.css" />
   </head>
-  <body>
-    <main id="wrap">
-      <header id="hud">
-        <span id="hud-hole"></span>
-        <span>Par <b id="hud-par">-</b></span>
-        <span>Strokes <b id="hud-strokes">0</b></span>
-        <span>Total <b id="hud-total">0</b></span>
-        <span class="tools">
-          <button class="alt" data-action="menu">Menu</button>
-          <button class="alt" data-action="restart">Restart (R)</button>
-          <button class="alt" id="hud-sound" data-action="sound">
-            Sound: on
-          </button>
-        </span>
-      </header>
-      <section id="stage">
-        <canvas id="game"></canvas>
-        <div id="overlay"><div id="card"></div></div>
-      </section>
+  <body data-screen="menu">
+    <main id="stage">
+      <canvas id="rough" aria-hidden="true"></canvas>
+      <canvas id="game" aria-label="Mini golf course. Drag back and release to putt."></canvas>
+      <header id="hud" aria-label="Round controls"></header>
+      <div id="overlay" hidden><div id="card"></div></div>
     </main>
     <div id="toast" role="status"></div>
     <script type="module" src="js/main.js"></script>

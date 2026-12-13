@@ -10,6 +10,7 @@ import { SoundEngine } from "./systems/SoundEngine.js";
 import { MusicPlayer } from "./systems/MusicPlayer.js";
 import { Effects } from "./systems/Effects.js";
 import { Renderer } from "./render/Renderer.js";
+import { surroundCourse } from "./render/Surroundings.js";
 import { Overlay } from "./ui/Overlay.js";
 import { Hud } from "./ui/Hud.js";
 import { Toast } from "./ui/Toast.js";
@@ -23,9 +24,11 @@ const overlay = new Overlay(
 );
 const aim = new AimController(canvas, bus);
 
+new SoundEngine(bus);
+new MusicPlayer(bus);
 new Hud(bus);
 new Toast(bus);
-new MusicPlayer(bus);
+surroundCourse(document.getElementById("rough"), canvas);
 const game = new Game({
   bus,
   levelDefs: LEVEL_DEFS,
@@ -33,28 +36,42 @@ const game = new Game({
   aim,
   physics: new Physics(bus),
   effects: new Effects(bus),
-  audio: new SoundEngine(bus),
   store: new ScoreStore(),
 });
 const pad = new GamepadController({ aim, bus, overlay });
 const renderer = new Renderer(canvas);
 
+// Only the course turns. Menus, scorecards and the simulation keep their own axes.
+const portrait = matchMedia("(orientation: portrait) and (max-width: 1024px)");
+function orientCourse() {
+  document.body.classList.toggle("vertical-course", portrait.matches);
+  renderer.vertical = portrait.matches;
+  aim.vertical = portrait.matches;
+  aim.cancel();
+}
+portrait.addEventListener("change", orientCourse);
+orientCourse();
+
 // Central UI delegation: any [data-action] element becomes a "ui:<action>" event.
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-action]");
   if (!el) return;
+  bus.emit(`ui:${el.dataset.action}`, el.dataset);
   bus.emit("ui:click");
-  bus.emit(`ui:${el.dataset.action}`, { ...el.dataset });
 });
 addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "r") bus.emit("ui:restart");
+  if (e.key === "Escape" && overlay.isOpen) {
+    overlay.card.querySelector('[data-action="menu"]')?.click();
+  }
 });
 
 new Loop(
   (dt) => {
-    pad.update(dt, game.frame);
+    const frame = game.frame;
+    pad.update(dt, frame);
     game.update(dt);
-    renderer.update(dt);
+    if (frame.inMenu) renderer.updateMenu(dt);
   },
   () => renderer.draw(game.frame),
 ).start();

@@ -5,6 +5,7 @@ import { MenuScene } from "./MenuScene.js";
 
 /** Draws a read-only "frame" snapshot. Contains zero game logic. */
 export class Renderer {
+  vertical = false;
   #ctx;
   #background = null;
   #backgroundLevel = null;
@@ -16,8 +17,16 @@ export class Renderer {
     this.#ctx.scale(RENDER_SCALE, RENDER_SCALE);
   }
 
-  update(dt) {
+  updateMenu(dt) {
     this.#menu.update(dt);
+  }
+
+  // Counter-rotate screen-facing details around their anchor on the course.
+  #uprightAt(x, y) {
+    if (!this.vertical) return;
+    this.#ctx.translate(x, y);
+    this.#ctx.rotate(Math.PI / 2);
+    this.#ctx.translate(-x, -y);
   }
 
   draw(f) {
@@ -153,7 +162,9 @@ export class Renderer {
       const p = clamp((intro - i * 0.07) / 0.5, 0, 1);
       ctx.save();
       ctx.globalAlpha = p;
-      ctx.translate(0, (1 - easeOutBack(p)) * -36);
+      const drop = (1 - easeOutBack(p)) * 36;
+      if (this.vertical) ctx.translate(drop, 0);
+      else ctx.translate(0, -drop);
       this.#woodBlock(r);
       ctx.restore();
     });
@@ -244,6 +255,8 @@ export class Renderer {
       [hx, hy] = level.hole,
       w1 = Math.sin(t * 5) * 2.5,
       w2 = Math.sin(t * 5 + 1) * 2;
+    ctx.save();
+    this.#uprightAt(hx, hy);
     ctx.strokeStyle = "#eee";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -260,6 +273,7 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(hx, hy - 39, 2, 0, 7);
     ctx.fill();
+    ctx.restore();
   }
 
   #trail(trail) {
@@ -286,6 +300,7 @@ export class Renderer {
       speed = ball.speed / BALL.maxSpeed,
       lift = ball.z;
     ctx.save();
+    this.#uprightAt(ball.x, ball.y);
     ctx.fillStyle = `rgba(0,0,0,${0.3 * Math.max(0, 1 - lift / 140)})`;
     ctx.beginPath();
     ctx.ellipse(
@@ -301,7 +316,7 @@ export class Renderer {
     ctx.translate(0, -lift);
     if (speed > 0.02) {
       ctx.translate(ball.x, ball.y);
-      ctx.rotate(Math.atan2(ball.vy, ball.vx));
+      ctx.rotate(Math.atan2(ball.vy, ball.vx) - (this.vertical ? Math.PI / 2 : 0));
       ctx.scale(1 + speed * 0.3, 1 - speed * 0.12);
       ctx.translate(-ball.x, -ball.y);
     }
@@ -342,10 +357,13 @@ export class Renderer {
     ctx.setLineDash([]);
     const bx = ball.x - 30,
       by = ball.y - 26;
+    ctx.save();
+    this.#uprightAt(ball.x, ball.y);
     ctx.fillStyle = "rgba(0,0,0,.45)";
     ctx.fillRect(bx, by, 60, 8);
     ctx.fillStyle = `hsl(${120 - aim.power * 120},85%,50%)`;
     ctx.fillRect(bx, by, 60 * aim.power, 8);
+    ctx.restore();
   }
   #readyRing(ball, t) {
     const ctx = this.#ctx,
@@ -410,6 +428,7 @@ export class Renderer {
           ? easeOutCubic(1 - banner / slide) * WORLD.width
           : 0;
     ctx.save();
+    this.#uprightAt(WORLD.width / 2, WORLD.height / 2);
     ctx.translate(x, 0);
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(0,0,0,.55)";
@@ -431,15 +450,19 @@ export class Renderer {
     ctx.font = "bold 30px system-ui,sans-serif";
     ctx.lineWidth = 5;
     popups.forEach((p) => {
-      const x = clamp(p.x, 90, WORLD.width - 90),
-        y = p.y - (p.duration - p.time) * 28;
+      const x = this.vertical ? p.x : clamp(p.x, 90, WORLD.width - 90);
+      const y = this.vertical ? clamp(p.y, 90, WORLD.height - 90) : p.y;
+      ctx.save();
+      ctx.translate(x, y);
+      if (this.vertical) ctx.rotate(Math.PI / 2);
+      const rise = p.offset + (p.duration - p.time) * 28;
       ctx.globalAlpha = Math.min(1, p.time * 2);
       ctx.strokeStyle = "rgba(0,0,0,.6)";
-      ctx.strokeText(p.text, x, y);
+      ctx.strokeText(p.text, 0, -rise);
       ctx.fillStyle = p.color;
-      ctx.fillText(p.text, x, y);
+      ctx.fillText(p.text, 0, -rise);
+      ctx.restore();
     });
-    ctx.globalAlpha = 1;
   }
 
   #atmosphere(t) {

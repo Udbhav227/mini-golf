@@ -4,7 +4,6 @@ import { Butterfly, Flower } from "./Ambient.js";
 
 const MENU_PETALS = ["#ffffff", "#ffd54f", "#f48fb1", "#ce93d8", "#ff8a65"];
 const DEMO_CYCLE = 6;
-const DEMO = { hole: [650, 420], start: [360, 452] };
 
 /** Dedicated title-screen scene (its own world, not a dimmed level): sunny hills + a looping demo putt. */
 export class MenuScene {
@@ -35,17 +34,32 @@ export class MenuScene {
 
   draw(ctx, t) {
     ctx.clearRect(0, 0, WORLD.width, WORLD.height);
+    // Only the menu stretches to the viewport. Keep the sun, ball and flowers round.
+    const ratio = ctx.canvas.clientWidth / ctx.canvas.clientHeight;
+    const aspect = WORLD.width / WORLD.height;
+    this.sx = Math.min(1, aspect / ratio);
+    this.sy = Math.min(1, ratio / aspect);
+    this.portrait = ratio <= 1;
     this.#sky(ctx, t);
     this.#hills(ctx);
     this.#ground(ctx);
+    for (const f of this.flowers) this.#place(ctx, f.x, f.y, () => f.draw(ctx, t));
+    for (const b of this.butterflies) this.#place(ctx, b.x, b.y, () => b.draw(ctx));
     this.#demo(ctx, t);
-    this.flowers.forEach((f) => f.draw(ctx, t));
-    this.butterflies.forEach((b) => b.draw(ctx));
     const v = ctx.createRadialGradient(400, 250, 220, 400, 250, 520);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(0,40,20,.28)");
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+  }
+
+  #place(ctx, x, y, draw) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(this.sx, this.sy);
+    ctx.translate(-x, -y);
+    draw();
+    ctx.restore();
   }
 
   #sky(ctx, t) {
@@ -54,17 +68,21 @@ export class MenuScene {
     sky.addColorStop(1, "#e6f7ff");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-    const pulse = 1 + Math.sin(t * 1.2) * 0.05,
-      sun = ctx.createRadialGradient(660, 95, 5, 660, 95, 110 * pulse);
+    const pulse = 1 + Math.sin(t * 1.2) * 0.05;
+    ctx.save();
+    ctx.translate(this.portrait ? 104 : 581, this.portrait ? 63 : 83);
+    ctx.scale(this.sx, this.sy);
+    const sun = ctx.createRadialGradient(0, 0, 5, 0, 0, 110 * pulse);
     sun.addColorStop(0, "rgba(255,250,200,1)");
     sun.addColorStop(0.3, "rgba(255,240,150,.7)");
     sun.addColorStop(1, "rgba(255,240,150,0)");
     ctx.fillStyle = sun;
-    ctx.fillRect(500, 0, 300, 250);
+    ctx.fillRect(-120, -120, 240, 240);
     ctx.fillStyle = "#fff8c4";
     ctx.beginPath();
-    ctx.arc(660, 95, 34, 0, 7);
+    ctx.arc(0, 0, 34, 0, 7);
     ctx.fill();
+    ctx.restore();
     this.clouds.forEach((c) => {
       const x = ((c.x + t * c.speed) % (WORLD.width + 240)) - 120;
       ctx.fillStyle = "rgba(255,255,255,.92)";
@@ -75,7 +93,8 @@ export class MenuScene {
         [22, 8, 24],
       ].forEach(([dx, dy, r]) => {
         ctx.beginPath();
-        ctx.arc(x + dx * c.scale, c.y + dy * c.scale, r * c.scale, 0, 7);
+        ctx.ellipse(x + dx * c.scale * this.sx, c.y + dy * c.scale * this.sy,
+          r * c.scale * this.sx, r * c.scale * this.sy, 0, 0, 7);
         ctx.fill();
       });
     });
@@ -109,8 +128,13 @@ export class MenuScene {
   }
 
   #demo(ctx, t) {
-    const [hx, hy] = DEMO.hole,
-      [sx, sy] = DEMO.start,
+    ctx.save();
+    const zoom = this.portrait ? 0.95 : 0.78;
+    ctx.scale(this.sx * zoom, this.sy * zoom);
+    const hx = 714 / (this.sx * zoom),
+      hy = (this.portrait ? 470 : 451) / (this.sy * zoom),
+      sx = (this.portrait ? 95 : 365) / (this.sx * zoom),
+      sy = hy + 12,
       c = t % DEMO_CYCLE;
     ctx.fillStyle = "#2a4a2a";
     ctx.beginPath();
@@ -191,5 +215,6 @@ export class MenuScene {
       ctx.ellipse(hx, hy, 15 + q * 60, 6 + q * 24, 0, 0, 7);
       ctx.stroke();
     }
+    ctx.restore();
   }
 }

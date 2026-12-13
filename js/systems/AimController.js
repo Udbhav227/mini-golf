@@ -2,6 +2,7 @@ import { BALL, WORLD } from "../config.js";
 
 /** Holds the current aim and fires shots. Fed by pointer drags here and by GamepadController. */
 export class AimController {
+  vertical = false;
   enabled = false;
   current = null;
   #origin = null;
@@ -33,10 +34,12 @@ export class AimController {
   }
   #toWorld(e) {
     const r = this.canvas.getBoundingClientRect();
-    return [
-      ((e.clientX - r.left) * WORLD.width) / r.width,
-      ((e.clientY - r.top) * WORLD.height) / r.height,
-    ];
+    const u = (e.clientX - r.left) / r.width;
+    const v = (e.clientY - r.top) / r.height;
+    // Invert the quarter turn. A downward drag sends the putt up the screen.
+    return this.vertical
+      ? [(1 - v) * WORLD.width, u * WORLD.height]
+      : [u * WORLD.width, v * WORLD.height];
   }
   #down(e) {
     if (!this.enabled) return;
