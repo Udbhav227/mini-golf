@@ -41,9 +41,8 @@ export const BORDER_WALLS = [
 ];
 export const STORAGE_KEY = "fairway.bestRound";
 
-// Audio: drop your files into assets/audio/. Missing files are ignored gracefully.
 export const AUDIO = {
-  bgmSrc: "assets/audio/bgm.mp3",
+  bgmSrc: "assets/audio/sfx/bgm.mp3",
   bgmVolume: 0.3,
   useSfxFiles: false, // set true after adding files to assets/audio/sfx/
   sfxDir: "assets/audio/sfx/",
